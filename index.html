@@ -27,12 +27,18 @@ body.open main{padding-bottom:400px}
 #add{display:block;position:relative;margin:16px 16px 0;height:50px;line-height:50px;border-radius:25px;background:var(--hit);color:#fff;font-weight:700;text-align:center;cursor:pointer;overflow:hidden}
 #add input{position:absolute;inset:0;opacity:0;font-size:60px;cursor:pointer}
 #add:focus-within{outline:3px solid var(--ink);outline-offset:2px}
-#del{display:block;margin:28px auto 0;height:44px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);color:var(--soft);font-size:15px}
 #del.sure{border-color:#c62828;color:#c62828;font-weight:700}
 #songs{display:grid;gap:10px;padding:0 16px}
-#songs a{display:block;background:#fff;border-radius:14px;box-shadow:0 0 0 1.5px #e4e0ea;padding:14px 16px;color:inherit;text-decoration:none}
+#songs a{display:flex;align-items:center;gap:14px;background:#fff;border-radius:14px;box-shadow:0 0 0 1.5px #e4e0ea;padding:12px 16px 12px 12px;color:inherit;text-decoration:none}
+.face{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:12px;object-fit:cover;background:#eadcff;color:#5b12b8;font-weight:700;font-size:19px}
+#credit{margin:28px 16px 0;text-align:center;font-size:13px;color:var(--soft)}
+#credit:empty{display:none}
+#tools{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:20px 16px 0}
+.quiet{position:relative;overflow:hidden;height:44px;line-height:41px;padding:0 18px;border-radius:22px;border:1.5px solid var(--line);color:var(--soft);font-size:15px;cursor:pointer}
+.quiet input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.quiet:focus-within{outline:3px solid var(--hit);outline-offset:2px}
 #songs b{display:block;font-size:19px;font-weight:700;line-height:1.3}
-#songs span{color:var(--soft);font-size:15px}
+#songs div span{color:var(--soft);font-size:15px}
 header{position:relative;padding:0 40px}
 #back{position:absolute;left:4px;top:8px;width:44px;height:44px;display:grid;place-items:center;color:inherit}
 a:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
@@ -82,7 +88,9 @@ svg text{font-family:Figtree,sans-serif;font-weight:700;text-anchor:middle}
 <p class="tip">코드를 터치하면 피아노 건반이 나와요</p>
 <div id="cards"></div>
 <div id="song"></div>
-<button id="del" hidden></button>
+<p id="credit"></p>
+<div id="tools" hidden><label class="quiet">가수 사진 바꾸기<input id="photo" type="file" accept="image/*"></label><button id="del" class="quiet"></button></div>
+<p class="note" id="photomsg" role="status"></p>
 </main>
 <section id="sheet" aria-label="피아노 코드" aria-live="polite">
 <div class="top"><h2 id="name"></h2><button id="play">소리 듣기</button>
@@ -213,17 +221,23 @@ async function change(fn){
 const store = {
   list: async () => BUNDLED ?? req((await open()).transaction('songs').objectStore('songs').getAll()),
   image: async s => BUNDLED ? s.image : req((await open()).transaction('images').objectStore('images').get(s.slug)),
-  save: songs => change((a, b) => songs.forEach(({image, ...s}) => { a.put(s); b.put(image, s.slug); })),
+  save: async fresh => {
+    const mine = new Map((await store.list()).filter(s => s.ownThumb).map(s => [s.artist, s.thumb]));   // 직접 고른 사진은 곡을 다시 넣어도 유지
+    await change((a, b) => fresh.forEach(({image, ...s}) => {
+      a.put(mine.has(s.artist) ? {...s, thumb: mine.get(s.artist), credit: '', ownThumb: true} : s); b.put(image, s.slug);
+    }));
+  },
+  photo: (artist, thumb) => change(a => songs.filter(s => s.artist === artist).forEach(s => a.put({...s, thumb, credit: '', ownThumb: true}))),
   remove: slug => change((a, b) => { a.delete(slug); b.delete(slug); })
 };
 
 function check(s){
   const num = v => Number.isFinite(v);
   if (!s || !/^[a-z0-9-]+$/.test(s.slug) || typeof s.title !== 'string' || typeof s.artist !== 'string' || !num(s.width) || !num(s.height)
-    || !/^data:image\/(webp|png|jpeg);base64,/.test(s.image) || !Array.isArray(s.chords) || !Array.isArray(s.spots)
+    || !/^data:image\/(webp|png|jpeg);base64,/.test(s.image) || (s.thumb != null && !/^data:image\/(webp|png|jpeg);base64,/.test(s.thumb)) || !Array.isArray(s.chords) || !Array.isArray(s.spots)
     || !s.chords.every(c => typeof c === 'string') || !s.spots.every(p => typeof p[0] === 'string' && p.slice(1).length === 3 && p.slice(1).every(num))) throw new Error('format');
-  const {slug, title, artist, image, width, height, chords, spots} = s;
-  return {slug, title, artist, image, width, height, chords, spots};
+  const {slug, title, artist, image, width, height, chords, spots, thumb = null} = s;
+  return {slug, title, artist, image, width, height, chords, spots, thumb, credit: thumb ? String(s.credit ?? '') : ''};
 }
 $('file').onchange = async e => {
   const good = [], bad = [];
@@ -241,11 +255,13 @@ $('file').onchange = async e => {
 // ---- 목록, 검색, 이동 (주소 끝의 #곡이름으로 구분) ----
 let songs = [], shown = null, listY = 0;
 const plain = s => s.normalize('NFKD').replace(/\p{M}/gu, '').normalize('NFC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const initials = a => a.replace(/^the /i, '').split(/\s+/).slice(0, 2).map(w => [...w][0]).join('').toUpperCase();
+const face = s => s.thumb ? `<img class="face" src="${esc(s.thumb)}" alt="">` : `<span class="face" aria-hidden="true">${esc(initials(s.artist))}</span>`;
 function list(){
   const words = plain($('q').value).split(' ').filter(Boolean);
   // 단어 순서와 상관없이, 띄어쓰기를 빼고 써도 찾음
   const hit = songs.filter(s => { const t = plain(s.title + ' ' + s.artist); return words.every(w => t.includes(w)) || t.replace(/ /g, '').includes(words.join('')); });
-  $('songs').innerHTML = hit.map(s => `<a href="#${s.slug}"><b>${esc(s.title)}</b><span>${esc(s.artist)}</span></a>`).join('');
+  $('songs').innerHTML = hit.map(s => `<a href="#${s.slug}">${face(s)}<div><b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div></a>`).join('');
   $('empty').textContent = hit.length ? '' : songs.length ? '찾는 곡이 없어요.' : $('install').hidden ? '아직 곡이 없어요. 받은 곡 파일을 추가해 주세요.' : '';
 }
 $('q').oninput = list;
@@ -260,15 +276,30 @@ async function route(){
   if (s) {
     if (!shown) listY = scrollY;
     render(s, await store.image(s));
-    $('del').hidden = !!BUNDLED; $('del').className = ''; $('del').textContent = '이 곡 삭제';
+    $('tools').hidden = !!BUNDLED; $('credit').textContent = s.credit ? '가수 사진: ' + s.credit : ''; $('photomsg').textContent = ''; $('del').className = 'quiet'; $('del').textContent = '이 곡 삭제';
   }
   shown = s;
   $('view').hidden = !s; $('list').hidden = !!s;
   scrollTo(0, s ? 0 : listY);
 }
 $('del').onclick = async () => {
-  if (!$('del').className) { $('del').className = 'sure'; $('del').textContent = '한 번 더 누르면 삭제돼요'; return; }
+  if (!$('del').classList.contains('sure')) { $('del').classList.add('sure'); $('del').textContent = '한 번 더 누르면 삭제돼요'; return; }
   await store.remove(shown.slug); await load(); location.hash = '#songs-list';
+};
+$('photo').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || !shown) return;
+  const url = URL.createObjectURL(f);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const c = document.createElement('canvas'), n = c.width = c.height = 192, side = Math.min(img.naturalWidth, img.naturalHeight);
+    // 가운데를 정사각형으로 자르되, 세로 사진은 얼굴이 있는 위쪽을 더 남김
+    c.getContext('2d').drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 4, side, side, 0, 0, n, n);
+    await store.photo(shown.artist, c.toDataURL('image/jpeg', .85));
+    await load(); shown = songs.find(s => s.slug === shown.slug);
+    $('credit').textContent = ''; $('photomsg').textContent = `${shown.artist}의 사진을 바꿨어요. 곡 목록에서 볼 수 있어요.`;
+  } catch { $('photomsg').textContent = '이 사진은 쓸 수 없어요. 다른 사진을 골라 주세요.'; }
+  URL.revokeObjectURL(url);
 };
 addEventListener('hashchange', route);
 
