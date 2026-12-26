@@ -184,17 +184,21 @@ ChordCore.readRecording=async function(file,v,head,onStage,alive){
     onStage('녹화를 여는 중',0);
     v.muted=true;v.playsInline=true;v.preload='auto';v.src=url;v.load();
     const ready=wait('loadeddata',30000);
-    v.play().then(()=>v.pause()).catch(()=>{});                    // 아이폰은 한 번 재생해야 첫 화면을 불러옴
-    await ready;check();
+    const woke=v.play().then(()=>v.pause()).catch(()=>{});          // 아이폰은 한 번 재생해야 첫 화면을 불러옴
+    await ready;await Promise.race([woke,new Promise(r=>setTimeout(r,3000))]);v.pause();check();
     if(Math.abs(v.videoHeight/v.videoWidth-FH/W)>.02)throw Error('곡 화면을 세로로 녹화한 영상이 아니에요.');
-    const seek=async t=>{const p=wait('seeked',15000);v.currentTime=t;await p;check()};
+    // seeked가 와도 새 화면이 아직 안 나왔을 수 있어, 화면이 실제로 바뀔 때까지 잠깐 더 기다림
+    const seek=async t=>{const p=wait('seeked',15000),shown=new Promise(r=>v.requestVideoFrameCallback?.(r));v.currentTime=t;await p;await Promise.race([shown,new Promise(r=>setTimeout(r,250))]);check()};
+    // 가수 이름은 스크롤을 시작하면 머리 부분이 접히면서 사라짐. 여러 장면을 보고 머리가 가장 길게 펼쳐진 것을 씀
+    // 길이: 왼쪽 여백(x=70)에서 카드나 사진이 시작하는 곳까지
+    const hc=mk(W,320),headLen=()=>{hc.drawImage(v,0,210*v.videoHeight/FH,v.videoWidth,320*v.videoHeight/FH,0,0,W,320);const d=hc.getImageData(70,120,1,190).data;if(d[1]<200)return 0;let e=0;while(e<190&&Math.abs(d[e*4+1]-d[1])<7)e++;return e};   // 어두우면 아직 화면이 안 나온 것
+    let headBest=0;const seeHead=()=>{const e=headLen();if(e>headBest+2){headBest=e;head.width=W;head.height=114+e;head.getContext('2d').drawImage(hc.canvas,0,0)}};
+    seeHead();
     const full=mk(W,FH),shots=[];let mid;
     for(let i=0;i<14;i++){await seek(v.duration*(.3+.42*i/13));full.drawImage(v,0,0,W,FH);const d=full.getImageData(0,0,W,FH).data;shots.push(C.thin(d));if(i===7)mid=d;onStage('화면 구성을 살펴보는 중',i/14*.15)}
     const top=C.findTop(shots),cards=C.readCards(mid,top,C.TPL);mid=null;
-    // 첫 화면의 제목과 가수 부분을 잘라 보여 줌. 카드나 사진이 시작하는 곳에서 끊음
-    await seek(0);full.drawImage(v,0,0,W,FH);
-    const col=full.getImageData(70,330,1,190).data;let end=0;while(end<190&&Math.abs(col[end*4+1]-col[1])<7)end++;
-    head.width=W;head.height=330+end-6-210;head.getContext('2d').drawImage(full.canvas,0,-210);full.canvas.width=0;
+    const folded=headLen();                                        // 중간 화면: 머리가 접힌 상태의 길이
+    await seek(0);seeHead();full.canvas.width=0;
     const H=C.BOT-top,cx=mk(W,H),cs=mk(200,80),st=new C.Stitcher(top),k=v.videoWidth/W;
     const take=()=>{cx.drawImage(v,0,top*k,W*k,H*k,0,0,W,H);cs.drawImage(v,40*k,40*k,200*k,80*k,0,0,200,80);
       st.push(cx.getImageData(0,0,W,H).data,C.status(cs.getImageData(0,0,200,80).data))};
@@ -205,10 +209,13 @@ ChordCore.readRecording=async function(file,v,head,onStage,alive){
       const arm=()=>{clearTimeout(timer);timer=setTimeout(()=>{if(!alive())return bad(Error('취소'));if(document.hidden)return arm();if(++stalls>4)return bad(Error('녹화 재생이 멈췄어요. 다시 시도해 주세요.'));v.play().catch(()=>{});arm()},4000)};
       const next=()=>v.requestVideoFrameCallback?v.requestVideoFrameCallback((_,m)=>tick(m.mediaTime)):requestAnimationFrame(()=>tick(v.currentTime));
       const tick=t=>{if(!alive())return bad(Error('취소'));arm();
-        if(t!==last){last=t;stalls=0;try{take()}catch(e){return bad(e)}onStage('악보를 이어 붙이는 중',.15+.8*t/v.duration)}
+        if(t!==last){last=t;stalls=0;try{if(t<3)seeHead();take()}catch(e){return bad(e)}onStage('악보를 이어 붙이는 중',.15+.8*t/v.duration)}
         if(st.ended||v.ended)fin();else next()};
       v.addEventListener('ended',fin);arm();next();v.play().catch(()=>{})});
-    v.pause();onStage('코드를 읽는 중',.97);await new Promise(r=>setTimeout(r,30));
+    v.pause();
+    // 펼쳐진 머리를 한 번도 못 봤으면 앞부분을 천천히 다시 봄
+    for(let t=0;t<1.5&&headBest<folded+20;t+=.1){await seek(t);seeHead()}
+    onStage('코드를 읽는 중',.97);await new Promise(r=>setTimeout(r,30));
     const sheet=st.finish(),r=C.readSheet(sheet,C.TPL);
     if(!r.spots.length)throw Error('코드를 찾지 못했어요. 곡 화면을 처음부터 끝까지 천천히 스크롤한 녹화인지 확인해 주세요.');
     const height=r.bottom-r.top,g=sheet.g.subarray(r.top*W,r.bottom*W);
