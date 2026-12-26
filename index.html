@@ -24,9 +24,6 @@ body.open main{padding-bottom:400px}
 .note:empty{display:none}
 #install{margin:0 16px 16px;padding:14px 16px;border-radius:14px;background:#fff;box-shadow:0 0 0 1.5px var(--hit)}
 #install b{font-weight:700}#install ol{margin:6px 0 0;padding-left:20px}
-#add{display:block;position:relative;margin:16px 16px 0;height:50px;line-height:50px;border-radius:25px;background:var(--hit);color:#fff;font-weight:700;text-align:center;cursor:pointer;overflow:hidden}
-#add input{position:absolute;inset:0;opacity:0;font-size:60px;cursor:pointer}
-#add:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 #del.sure{border-color:#c62828;color:#c62828;font-weight:700}
 #songs{display:grid;gap:10px;padding:0 16px}
 #songs a{display:flex;align-items:center;gap:14px;background:#fff;border-radius:14px;box-shadow:0 0 0 1.5px #e4e0ea;padding:12px 16px 12px 12px;color:inherit;text-decoration:none}
@@ -40,7 +37,7 @@ body.open main{padding-bottom:400px}
 #songs b{display:block;font-size:19px;font-weight:700;line-height:1.3}
 #songs div span{color:var(--soft);font-size:15px}
 header{position:relative;padding:0 40px}
-#back{position:absolute;left:4px;top:8px;width:44px;height:44px;display:grid;place-items:center;color:inherit}
+#back,#recback{position:absolute;left:4px;top:8px;width:44px;height:44px;display:grid;place-items:center;color:inherit}
 a:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
 #artist{margin:0;text-align:center;color:var(--soft)}
 #cards{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:4px 16px 16px}
@@ -61,7 +58,7 @@ button:focus-visible{outline:3px solid var(--hit);outline-offset:2px}
 .top{display:flex;align-items:center;gap:12px}
 h2{font-size:34px;line-height:1.1;font-weight:800;margin:0;flex:1}
 #play{height:44px;padding:0 18px;border-radius:22px;background:var(--hit);color:#fff;font-weight:700}
-#close{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}
+#close,#eclose{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}
 #keys svg{display:block;width:100%;margin:12px 0 10px}
 #notes{display:flex;justify-content:center;gap:8px;margin:0;padding:0;list-style:none}
 #notes li{flex:1;max-width:92px;text-align:center;background:var(--bg);border-radius:10px;padding:6px 2px;line-height:1.3}
@@ -72,6 +69,22 @@ h2{font-size:34px;line-height:1.1;font-weight:800;margin:0;flex:1}
 #inv [aria-pressed=true]{border-color:var(--hit);color:var(--hit);font-weight:700}
 svg text{font-family:Figtree,sans-serif;font-weight:700;text-anchor:middle}
 @media(prefers-reduced-motion:reduce){#sheet,.open #sheet{transition:none}}
+/* 녹화로 곡 추가 */
+.big{display:block;position:relative;margin:16px 16px 0;height:50px;line-height:50px;border-radius:25px;background:var(--hit);color:#fff;font-weight:700;text-align:center;cursor:pointer;overflow:hidden}
+button.big{width:calc(100% - 32px)}.big input,.second input{position:absolute;inset:0;opacity:0;font-size:60px;cursor:pointer}
+.big:focus-within,.second:focus-within{outline:3px solid var(--ink);outline-offset:2px}
+.second{display:block;position:relative;margin:10px 16px 0;height:46px;line-height:43px;border-radius:23px;border:1.5px solid var(--line);font-weight:700;text-align:center;cursor:pointer;overflow:hidden}
+#recwork{padding:0 16px;text-align:center}#recwork video{display:block;width:120px;margin:16px auto;border-radius:12px}#recwork progress{width:100%;height:12px;accent-color:var(--hit)}
+#rechead{display:block;width:calc(100% - 32px);margin:0 16px;border-radius:12px}
+.field{display:block;margin:12px 16px 0;font-weight:700}.field input,#ename{display:block;width:100%;height:48px;padding:0 14px;font:inherit;font-weight:500;color:inherit;background:#fff;border:1.5px solid var(--line);border-radius:14px;appearance:none}
+.field input:focus,#ename:focus{outline:3px solid var(--hit);outline-offset:0}
+#recsong{position:relative;margin-top:14px}#recsong img{display:block;width:100%;height:auto}
+#recsong .spot i{box-shadow:0 0 0 1.5px #7f16ff88}#recsong .doubt i{box-shadow:0 0 0 2.5px #c62828;background:#c628281f}#recsong .spot.on i{box-shadow:0 0 0 3px var(--ink)}
+#recsong em{position:absolute;bottom:76%;left:50%;transform:translateX(-50%);font:700 11px/1 Figtree,sans-serif;color:var(--hit)}#recsong .doubt em{color:#c62828;font-size:14px}
+#edit{position:fixed;z-index:2;bottom:0;left:0;right:0;margin:auto;max-width:520px;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -6px 30px #14063a38;padding:14px 16px calc(20px + env(safe-area-inset-bottom,0px))}
+#edit h2{font-size:20px}#picks{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}#picks button{min-width:52px;height:44px;padding:0 12px;border-radius:12px;border:1.5px solid var(--line);font-weight:700}
+#edit form{display:flex;gap:8px}#edit form button{flex:none;height:48px;padding:0 18px;border-radius:14px;background:var(--hit);color:#fff;font-weight:700}
+#edit .quiet{margin-top:12px}#emsg{margin:8px 0 0;color:#c62828}#rec{padding-bottom:340px}
 </style></head><body>
 <main id="list">
 <h1>피아노 코드 뷰어</h1>
@@ -79,7 +92,8 @@ svg text{font-family:Figtree,sans-serif;font-weight:700;text-anchor:middle}
 <input id="q" type="search" placeholder="제목이나 가수 이름으로 검색" aria-label="곡 검색" autocomplete="off" autocorrect="off" spellcheck="false">
 <nav id="songs" aria-label="곡 목록"></nav>
 <p class="note" id="empty" role="status"></p>
-<label id="add" hidden>곡 파일 추가<input id="file" type="file" accept=".json,application/json" multiple></label>
+<div id="add" hidden><label class="big">화면 녹화로 곡 추가<input id="recfile" type="file" accept="video/*"></label>
+<label class="second">곡 파일 추가<input id="file" type="file" accept=".json,application/json" multiple></label></div>
 <p class="note" id="msg" role="status"></p>
 </main>
 <main id="view" hidden>
@@ -92,6 +106,18 @@ svg text{font-family:Figtree,sans-serif;font-weight:700;text-anchor:middle}
 <div id="tools" hidden><label class="quiet">가수 사진 바꾸기<input id="photo" type="file" accept="image/*"></label><button id="del" class="quiet"></button></div>
 <p class="note" id="photomsg" role="status"></p>
 </main>
+<main id="rec" hidden>
+<header><a id="recback" href="#songs-list" aria-label="그만두고 곡 목록으로"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4L7 12l8 8"/></svg></a><h1>녹화로 곡 추가</h1></header>
+<section id="recwork"><p id="recstage" role="status"></p><progress id="recbar" max="1" value="0" aria-label="진행"></progress><p class="note">녹화 길이만큼 걸려요. 끝날 때까지 이 화면을 켜 두세요.</p><video id="recvideo" muted playsinline></video></section>
+<section id="recout" hidden><canvas id="rechead"></canvas>
+<label class="field">곡 제목<input id="rtitle" autocomplete="off" autocorrect="off" spellcheck="false"></label>
+<label class="field">가수<input id="rartist" list="artists" autocomplete="off" autocorrect="off" spellcheck="false"></label><datalist id="artists"></datalist>
+<p class="note" id="recsum" role="status"></p><p class="note">코드가 틀렸으면 터치해서 고칠 수 있어요.</p>
+<button class="big" id="recsave">저장</button><p class="note" id="recmsg" role="alert"></p>
+<div id="recsong"></div></section>
+</main>
+<section id="edit" aria-label="코드 고치기" hidden><div class="top"><h2 id="equestion"></h2><button id="eclose" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 4l14 14M18 4L4 18"/></svg></button></div>
+<div id="picks"></div><form id="eform"><input id="ename" aria-label="코드 이름" placeholder="직접 입력 (예: F#m7)" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"><button>적용</button></form><p id="emsg" role="alert"></p><button class="quiet" id="edel">코드가 아니에요</button></section>
 <section id="sheet" aria-label="피아노 코드" aria-live="polite">
 <div class="top"><h2 id="name"></h2><button id="play">소리 듣기</button>
 <button id="close" aria-label="닫기"><svg width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M4 4l14 14M18 4L4 18"/></svg></button></div>
@@ -167,17 +193,22 @@ const $ = id => document.getElementById(id), song = $('song');
 const pretty = c => c.replace(/([A-G])b/g, '$1♭').replace(/([A-G])#/g, '$1♯');
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
 const pct = (v, of) => v / of * 100 + '%';
-function render(S, image){
+// doubt: 고치는 화면에서만 씀. 확인이 필요한 코드인지 알려 주는 함수
+function spotsHTML(S, spots, doubt){
   const {width: W, height: H} = S, touch = W * 44 / 390;           // 터치 영역은 폰에서 최소 44px
+  return spots.map(([c, l, r, y], i, all) => {
+    const mid = (l + r) / 2, near = d => { const n = all[i + d]; return n && n[3] === y ? (mid + (n[1] + n[2]) / 2) / 2 : null; };
+    const half = Math.max((r - l) / 2 + 14, touch / 2);            // 옆 코드와는 가운데에서 나눔
+    const x0 = Math.max(mid - half, near(-1) ?? 0), x1 = Math.min(mid + half, near(1) ?? W);
+    return `<button class="spot${doubt?.(c, i) ? ' doubt' : ''}" data-i="${i}" data-c="${esc(c)}" aria-label="${esc(pretty(c))} 코드" style="left:${pct(x0, W)};width:${pct(x1 - x0, W)};top:${pct(y - touch / 2, H)};height:${pct(touch, H)}"><i style="left:${pct(l - 12 - x0, x1 - x0)};width:${pct(r - l + 24, x1 - x0)}"></i>${doubt ? `<em>${esc(pretty(c))}</em>` : ''}</button>`;
+  }).join('');
+}
+function render(S, image){
+  const {width: W, height: H} = S;
   $('title').textContent = S.title; $('artist').textContent = S.artist;
   $('cards').innerHTML = S.chords.filter(parse).map(c => `<button class="card" data-c="${esc(c)}" aria-label="${esc(pretty(c))} 코드">${keyboard(chord(c))}${esc(pretty(c))}</button>`).join('');
   song.innerHTML = `<img src="${esc(image)}" width="${W}" height="${H}" alt="${esc(S.title)} 가사와 코드 악보">` +
-    S.spots.filter(s => parse(s[0])).map(([c, l, r, y], i, all) => {
-      const mid = (l + r) / 2, near = d => { const n = all[i + d]; return n && n[3] === y ? (mid + (n[1] + n[2]) / 2) / 2 : null; };
-      const half = Math.max((r - l) / 2 + 14, touch / 2);            // 옆 코드와는 가운데에서 나눔
-      const x0 = Math.max(mid - half, near(-1) ?? 0), x1 = Math.min(mid + half, near(1) ?? W);
-      return `<button class="spot" data-c="${esc(c)}" aria-label="${esc(pretty(c))} 코드" style="left:${pct(x0, W)};width:${pct(x1 - x0, W)};top:${pct(y - touch / 2, H)};height:${pct(touch, H)}"><i style="left:${pct(l - 12 - x0, x1 - x0)};width:${pct(r - l + 24, x1 - x0)}"></i></button>`;
-    }).join('');
+    spotsHTML(S, S.spots.filter(s => parse(s[0])));
 }
 
 let cur = null, inv = 0, picked = null;
@@ -271,7 +302,10 @@ async function load(){
   list();
 }
 async function route(){
-  const s = songs.find(s => '#' + s.slug === location.hash);
+  const making = !!draft && location.hash === '#new-recording';
+  if (draft && !making) stopRecording();
+  $('rec').hidden = !making;
+  const s = making ? null : songs.find(s => '#' + s.slug === location.hash);
   close();
   if (s) {
     if (!shown) listY = scrollY;
@@ -279,8 +313,8 @@ async function route(){
     $('tools').hidden = !!BUNDLED; $('credit').textContent = s.credit ? '가수 사진: ' + s.credit : ''; $('photomsg').textContent = ''; $('del').className = 'quiet'; $('del').textContent = '이 곡 삭제';
   }
   shown = s;
-  $('view').hidden = !s; $('list').hidden = !!s;
-  scrollTo(0, s ? 0 : listY);
+  $('view').hidden = !s; $('list').hidden = !!s || making;
+  scrollTo(0, s || making ? 0 : listY);
 }
 $('del').onclick = async () => {
   if (!$('del').classList.contains('sure')) { $('del').classList.add('sure'); $('del').textContent = '한 번 더 누르면 삭제돼요'; return; }
@@ -302,6 +336,93 @@ $('photo').onchange = async e => {
   URL.revokeObjectURL(url);
 };
 addEventListener('hashchange', route);
+
+// ---- 녹화로 곡 추가: 고르기 → 읽기(reader.js) → 제목과 가수 입력, 코드 고치기 → 저장 ----
+let draft = null, editing = -1;
+let readerJs;
+const loadReader = () => readerJs ??= new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = 'reader.js'; s.onload = ok;
+  s.onerror = () => { readerJs = null; no(Error('읽기 기능을 불러오지 못했어요. 인터넷에 연결하고 다시 시도해 주세요.')); };
+  document.head.append(s);
+});
+function stopRecording(){ draft = null; editing = -1; $('edit').hidden = true; $('recsong').innerHTML = ''; }
+$('recfile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f || draft) return;
+  const mine = draft = {}, alive = () => draft === mine;
+  $('msg').textContent = ''; $('recwork').hidden = false; $('recout').hidden = true;
+  listY = scrollY; location.hash = '#new-recording'; await route();
+  let lock;
+  try {
+    lock = await navigator.wakeLock?.request('screen').catch(() => null);
+    await loadReader();
+    const got = await ChordCore.readRecording(f, $('recvideo'), $('rechead'), (t, p) => { if ($('recstage').textContent !== t) $('recstage').textContent = t; $('recbar').value = p; }, alive);
+    if (!alive()) return;
+    Object.assign(mine, got);
+    $('rtitle').value = $('rartist').value = $('recmsg').textContent = '';
+    $('artists').innerHTML = [...new Set(songs.map(s => s.artist))].map(a => `<option value="${esc(a)}">`).join('');
+    $('recwork').hidden = true; $('recout').hidden = false;
+    drawDraft();
+  } catch (x) {
+    if (!alive()) return;
+    $('msg').textContent = '녹화를 읽지 못했어요. ' + x.message;
+    location.hash = '#songs-list';
+  } finally { lock?.release?.().catch(() => {}); }
+};
+function draftChords(){
+  const used = [...new Set(draft.spots.map(s => s[0]))].filter(parse);
+  return [...new Set([...draft.cards, ...used])];
+}
+function drawDraft(){
+  const d = draft, n = d.doubt.filter(Boolean).length, used = new Set(d.spots.map(s => s[0]));
+  const odd = d.unsure || d.cards.some(c => !used.has(c)) || [...used].some(c => parse(c) && !d.cards.includes(c));
+  $('recsum').textContent = `코드 ${d.spots.length}개를 읽었어요. ` + [n && `빨간색 ${n}개는 확인해 주세요.`, odd && '위쪽 코드 카드와 악보의 코드 종류가 달라요. 틀린 코드가 없는지 봐 주세요.', d.jumps && '이어 붙인 악보에 어긋난 곳이 있을 수 있어요.'].filter(Boolean).join(' ');
+  $('recsong').innerHTML = `<img src="${d.image}" width="${d.width}" height="${d.height}" alt="녹화에서 만든 악보">` + spotsHTML(d, d.spots, (c, i) => d.doubt[i]);
+}
+$('recsong').onclick = e => {
+  const b = e.target.closest('.spot');
+  $('recsong').querySelector('.on')?.classList.remove('on');
+  if (!b) { $('edit').hidden = true; return; }
+  b.classList.add('on'); editing = +b.dataset.i;
+  const c = draft.spots[editing][0];
+  $('equestion').textContent = c === '?' ? '읽지 못한 코드예요. 무엇인가요?' : `${pretty(c)} 대신 무엇인가요?`;
+  $('picks').innerHTML = draftChords().map(c => `<button data-c="${esc(c)}">${esc(pretty(c))}</button>`).join('');
+  $('ename').value = $('emsg').textContent = ''; $('edit').hidden = false;
+  const over = b.getBoundingClientRect().bottom + 12 - (innerHeight - $('edit').offsetHeight);
+  if (over > 0) scrollBy({top: over});
+};
+function setChord(name){
+  if (name === null) { draft.spots.splice(editing, 1); draft.doubt.splice(editing, 1); }
+  else { draft.spots[editing][0] = name; draft.doubt[editing] = false; }
+  $('edit').hidden = true; drawDraft();
+}
+$('picks').onclick = e => { const b = e.target.closest('button'); if (b) setChord(b.dataset.c); };
+$('eform').onsubmit = e => {
+  e.preventDefault();
+  let v = $('ename').value.trim().replace(/♭/g, 'b').replace(/♯/g, '#'); v = v.charAt(0).toUpperCase() + v.slice(1);
+  if (!parse(v)) { $('emsg').textContent = '모르는 코드예요. C, F#m7, Bbmaj7, C/G처럼 적어 주세요.'; return; }
+  $('ename').blur(); setChord(v);
+};
+$('edel').onclick = () => setChord(null);
+$('eclose').onclick = () => { $('edit').hidden = true; $('recsong').querySelector('.on')?.classList.remove('on'); };
+$('recsave').onclick = async () => {
+  const title = $('rtitle').value.trim(), artist = $('rartist').value.trim(), d = draft;
+  if (!title || !artist) { $('recmsg').textContent = '곡 제목과 가수를 적어 주세요.'; $(title ? 'rartist' : 'rtitle').focus(); return; }
+  // 제목과 가수가 같은 곡은 새로 만들지 않고 바꿈
+  const old = songs.find(s => plain(s.title) === plain(title) && plain(s.artist) === plain(artist));
+  if (old && d.replace !== old.slug) { d.replace = old.slug; $('recmsg').textContent = '이미 있는 곡이에요. 저장을 한 번 더 누르면 이 녹화로 바뀌어요.'; return; }
+  let slug = old?.slug ?? (title.normalize('NFKD').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'song');
+  if (!old) for (let n = 2, base = slug; ['songs-list', 'new-recording'].includes(slug) || songs.some(s => s.slug === slug); n++) slug = `${base}-${n}`;
+  const face = songs.find(s => s.artist === artist && s.thumb);
+  $('recsave').disabled = true;
+  try {
+    const song = check({slug, title, artist, image: d.image, width: d.width, height: d.height, chords: draftChords(), spots: d.spots, thumb: face?.thumb ?? null, credit: face?.credit ?? ''});
+    await store.save([face?.ownThumb ? {...song, ownThumb: true} : song]); navigator.storage?.persist?.().catch(() => {});
+    await load(); $('msg').textContent = ''; location.hash = '#' + slug;
+  } catch { $('recmsg').textContent = '저장하지 못했어요. 폰의 남은 저장 공간을 확인해 주세요.'; }
+  $('recsave').disabled = false;
+};
+
 
 (async () => {
   const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);

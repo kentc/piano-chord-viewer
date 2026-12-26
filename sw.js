@@ -1,6 +1,6 @@
 // 앱 파일을 폰에 저장해 두고, 열 때는 저장본을 먼저 쓴다. 인터넷이 되면 뒤에서 새 버전을 받아 다음에 열 때 적용한다.
-const CACHE = 'piano-chords-v1';
-const FILES = ['./', 'manifest.webmanifest', 'fonts/figtree.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const CACHE = 'piano-chords-v2';
+const FILES = ['./', 'reader.js', 'manifest.webmanifest', 'fonts/figtree.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 
 self.addEventListener('install', e => e.waitUntil(
   caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: 'reload'})))).then(() => self.skipWaiting())));
