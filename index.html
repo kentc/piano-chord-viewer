@@ -112,6 +112,7 @@ button.big{width:calc(100% - 32px)}.big input,.second input{position:absolute;in
 <section id="recout" hidden><canvas id="rechead"></canvas>
 <label class="field">곡 제목<input id="rtitle" autocomplete="off" autocorrect="off" spellcheck="false"></label>
 <label class="field">가수<input id="rartist" list="artists" autocomplete="off" autocorrect="off" spellcheck="false"></label><datalist id="artists"></datalist>
+<p class="note" id="namemsg" role="status"></p>
 <p class="note" id="recsum" role="status"></p><p class="note">코드가 틀렸으면 터치해서 고칠 수 있어요.</p>
 <button class="big" id="recsave">저장</button><p class="note" id="recmsg" role="alert"></p>
 <div id="recsong"></div></section>
@@ -358,8 +359,14 @@ $('recfile').onchange = async e => {
     await loadReader();
     const got = await ChordCore.readRecording(f, $('recvideo'), $('rechead'), (t, p) => { if ($('recstage').textContent !== t) $('recstage').textContent = t; $('recbar').value = p; }, alive);
     if (!alive()) return;
+    // 제목과 가수는 녹화 첫 화면에서 읽어 채움. 못 읽으면 빈칸으로 두고 직접 적게 함
+    $('recstage').textContent = '제목과 가수를 읽는 중';
+    const name = await Promise.race([ChordCore.readTitle($('rechead')).catch(() => null), new Promise(ok => setTimeout(ok, 30000))]) ?? {title: '', artist: ''};
+    if (!alive()) return;
     Object.assign(mine, got);
-    $('rtitle').value = $('rartist').value = $('recmsg').textContent = '';
+    $('rtitle').value = name.title; $('recmsg').textContent = '';
+    $('rartist').value = songs.find(s => plain(s.artist) === plain(name.artist))?.artist ?? name.artist;
+    $('namemsg').textContent = name.title && name.artist ? '제목과 가수는 녹화에서 읽었어요. 틀렸으면 고쳐 주세요.' : '제목이나 가수를 읽지 못했어요. 직접 적어 주세요.';
     $('artists').innerHTML = [...new Set(songs.map(s => s.artist))].map(a => `<option value="${esc(a)}">`).join('');
     $('recwork').hidden = true; $('recout').hidden = false;
     drawDraft();
@@ -432,7 +439,13 @@ $('recsave').onclick = async () => {
   $('add').hidden = !!BUNDLED || !$('install').hidden;
   try { await load(); } catch { $('msg').textContent = '저장된 곡을 열지 못했어요. 앱을 닫았다가 다시 열어 주세요.'; }
   await route();
-  if (!BUNDLED && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  if (!BUNDLED && 'serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+    // 제목을 읽는 데 쓰는 파일(약 7MB)을 미리 받아 두어 인터넷 없이도 읽게 함. 받은 뒤에는 저장본을 씀
+    if (!$('add').hidden && navigator.serviceWorker.controller) setTimeout(async () => {
+      try { for (const f of ['tesseract.min.js', 'worker.min.js', 'tesseract-core-simd-lstm.wasm.js', 'eng.traineddata.gz']) if (!await caches.match('ocr/' + f)) await (await fetch('ocr/' + f)).arrayBuffer(); } catch {}
+    }, 3000);
+  }
 })();
 
 let ac;

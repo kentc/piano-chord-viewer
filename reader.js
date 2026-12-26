@@ -231,3 +231,37 @@ ChordCore.png=async function(g,W,H){
   const blob=new Blob([new Uint8Array([137,80,78,71,13,10,26,10]),chunk('IHDR',ih),chunk('PLTE',pal),chunk('IDAT',zip),chunk('IEND',new Uint8Array(0))],{type:'image/png'});
   return new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(blob)});
 };
+// 녹화 첫 화면의 제목과 가수 이름을 폰 안에서 글자로 읽는다. 글자 읽기 엔진(ocr/)은 이 폴더에서만 불러온다.
+ChordCore.readTitle = async function(head){
+  const W = head.width, H = head.height, X0 = 150, X1 = 1030;          // 양옆의 뒤로 가기, 하트 제외
+  const px = head.getContext('2d').getImageData(0, 0, W, H).data, G = (x, y) => px[(y * W + x) * 4 + 1];
+  const lines = ChordCore.runs(y => { for (let x = X0; x < X1; x++) if (G(x, y) < 150) return true; return false; }, H, 3)
+    .filter(([a, b]) => b - a > 14 && b < H - 2).map(([a, b]) => {
+      let l = X1, r = X0, dark = 0, n = 0;
+      for (let x = X0; x < X1; x++) for (let y = a; y <= b; y++) if (G(x, y) < 150) { l = Math.min(l, x); r = Math.max(r, x); }
+      const c = document.createElement('canvas'), pad = 24; c.width = r - l + 1 + pad * 2; c.height = b - a + 1 + pad * 2;
+      const cx = c.getContext('2d'), im = cx.createImageData(c.width, c.height);
+      for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) {
+        const X = x - pad + l, Y = y - pad + a, v = X < l || X > r || Y < a || Y > b ? 255 : Math.min(255, G(X, Y) * 1.08), o = (y * c.width + x) * 4;
+        im.data[o] = im.data[o + 1] = im.data[o + 2] = v; im.data[o + 3] = 255;
+      }
+      cx.putImageData(im, 0, 0);
+      // 굵기: 가로 획의 가운데값. 제목은 굵고 가수는 가늚
+      const w = []; for (let y = a; y <= b; y++) for (const [p, q] of ChordCore.runs(x => G(l + x, y) < 130, r - l + 1)) w.push(q - p + 1);
+      w.sort((p, q) => p - q);
+      return {c, thick: w[w.length >> 1]};
+    });
+  if (!lines.length) return {title: '', artist: ''};
+  if (!self.Tesseract) await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'ocr/tesseract.min.js'; s.onload = ok; s.onerror = () => no(Error('ocr')); document.head.append(s); });
+  const at = f => new URL('ocr/' + f, document.baseURI).href;
+  const w = await Tesseract.createWorker('eng', 1, {workerPath: at('worker.min.js'), corePath: at('tesseract-core-simd-lstm.wasm.js'), langPath: at('').replace(/\/$/, ''), workerBlobURL: false, cacheMethod: 'none'});
+  try {
+    await w.setParameters({tessedit_pageseg_mode: '7'});
+    const out = [];
+    for (const {c, thick} of lines) { const {data} = await w.recognize(c); out.push({thick, text: data.text.replace(/[‘’`´]/g, "'").replace(/[“”]/g, '"').replace(/\|/g, 'I').replace(/\s+/g, ' ').trim(), conf: data.confidence}); }
+    // 한글 제목처럼 영어가 아닌 글자는 엉뚱하게 읽히므로 확신이 낮으면 비워 둠
+    for (const o of out) if (o.conf < 60) o.text = '';
+    const last = out.length > 1 && out.at(-1).thick < out[0].thick ? out.pop() : null;
+    return {title: out.every(o => o.text) ? out.map(o => o.text).join(' ') : '', artist: last?.text ?? '', out, last};
+  } finally { w.terminate(); }
+};
