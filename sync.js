@@ -181,7 +181,8 @@ async function findLyrics(S, lines, dur){
       if (seen.has(r.syncedLyrics)) continue; seen.add(r.syncedLyrics);
       const end = Math.max(0, ...lrcWords(r.syncedLyrics).map(w => w[1])); if (dur && (end > dur + 2 || end < dur * .4)) continue;      // 이 영상보다 길거나 시간이 엉터리인 것
       const a = align(lines, r.syncedLyrics), off = Math.abs(r.duration - dur);
-      if (a.rate > .5) all.push({...a, score: a.rate - Math.min(.5, off / 40), off, id: r.id, duration: r.duration});
+      const stage = /\b(live|tour|concert|unplugged)\b/i.test(`${r.trackName} ${r.albumName}`) ? .2 : 0;                        // 공연 실황은 빠르기와 조가 악보와 다름
+      if (a.rate > .5) all.push({...a, score: a.rate - Math.min(.5, off / 40) - stage, off, id: r.id, duration: r.duration});
     }
     if (all.some(a => a.score > .75)) break;
   }
