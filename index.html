@@ -69,13 +69,14 @@ h2{font-size:34px;line-height:1.1;font-weight:800;margin:0;flex:1}
 #inv [aria-pressed=true]{border-color:var(--hit);color:var(--hit);font-weight:700}
 svg text{font-family:Figtree,sans-serif;font-weight:700;text-anchor:middle}
 @media(prefers-reduced-motion:reduce){#sheet,.open #sheet{transition:none}}
-/* 녹화로 곡 추가 */
+/* 곡 추가 */
 .big{display:block;position:relative;margin:16px 16px 0;height:50px;line-height:50px;border-radius:25px;background:var(--hit);color:#fff;font-weight:700;text-align:center;cursor:pointer;overflow:hidden}
 button.big{width:calc(100% - 32px)}.big input,.second input{position:absolute;inset:0;opacity:0;font-size:60px;cursor:pointer}
 .big:focus-within,.second:focus-within{outline:3px solid var(--ink);outline-offset:2px}
 .second{display:block;position:relative;margin:10px 16px 0;height:46px;line-height:43px;border-radius:23px;border:1.5px solid var(--line);font-weight:700;text-align:center;cursor:pointer;overflow:hidden}
 #recwork{padding:0 16px;text-align:center}#recwork video{display:block;width:120px;margin:16px auto;border-radius:12px}#recwork progress{width:100%;height:12px;accent-color:var(--hit)}
 #rechead{display:block;width:calc(100% - 32px);margin:0 16px;border-radius:12px}
+#urlform{margin:16px;padding:4px 0 16px;background:#fff;border-radius:18px;box-shadow:0 0 0 1.5px var(--line)}#uclose{width:calc(100% - 32px)}
 .field{display:block;margin:12px 16px 0;font-weight:700}.field input,#ename{display:block;width:100%;height:48px;padding:0 14px;font:inherit;font-weight:500;color:inherit;background:#fff;border:1.5px solid var(--line);border-radius:14px;appearance:none}
 .field input:focus,#ename:focus{outline:3px solid var(--hit);outline-offset:0}
 #recsong{position:relative;margin-top:14px}#recsong img{display:block;width:100%;height:auto}
@@ -121,6 +122,7 @@ button.big{width:calc(100% - 32px)}.big input,.second input{position:absolute;in
 @media(min-width:700px) and (min-height:600px){
 main{max-width:820px}#list{max-width:1100px}#rec{max-width:700px}
 #songs{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+#urlform{max-width:640px;margin:16px auto}
 #add{display:flex;gap:12px;padding:0 16px;margin-top:16px}#add .big,#add .second{flex:1;margin:0;height:50px;line-height:47px;border-radius:25px}
 #cards{grid-template-columns:repeat(auto-fill,minmax(84px,1fr))}
 #sheet,#edit{max-width:620px}
@@ -168,7 +170,11 @@ body:has(#player.playing) #sheet{padding-top:8px}body:has(#player.playing) #keys
 <input id="q" type="search" placeholder="제목이나 가수 이름으로 검색" aria-label="곡 검색" autocomplete="off" autocorrect="off" spellcheck="false">
 <nav id="songs" aria-label="곡 목록"></nav>
 <p class="note" id="empty" role="status"></p>
-<div id="add" hidden><label class="big">화면 녹화로 곡 추가<input id="recfile" type="file" accept="video/*"></label>
+<form id="urlform" hidden><label class="field">악보 링크<input id="uurl" inputmode="url" placeholder="Ultimate Guitar의 Chords 악보 주소" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+<label class="field">유튜브 링크 (없어도 돼요)<input id="uyt" inputmode="url" placeholder="비워 두면 자동으로 찾아요" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+<label class="field" id="ufield">서버 주소 (처음 한 번만)<input id="userver" inputmode="url" placeholder="https://…workers.dev/?key=…" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+<button class="big" id="ugo">추가</button><p class="note" id="umsg" role="status"></p><button type="button" class="second" id="uclose">닫기</button></form>
+<div id="add" hidden><button class="big" id="uopen">악보 링크로 곡 추가</button><label class="second">화면 녹화로 추가<input id="recfile" type="file" accept="video/*"></label>
 <label class="second">곡 파일 추가<input id="file" type="file" accept=".json,application/json" multiple></label></div>
 <p class="note" id="msg" role="status"></p>
 </main>
@@ -351,7 +357,7 @@ const store = {
     const had = await store.list(), kept = new Map(had.map(s => [s.slug, s])), mine = new Map(had.filter(s => s.ownThumb).map(s => [s.artist, s.thumb]));   // 직접 고른 사진은 곡을 다시 넣어도 유지
     await change((a, b) => fresh.forEach(({image, ...s}) => {
       const old = kept.get(s.slug);                                  // 직접 고른 영상과 직접 맞춘 싱크도 유지
-      if (old?.myYt) s.myYt = old.myYt;
+      if (old?.myYt && !('myYt' in s)) s.myYt = old.myYt;
       if (old?.sync?.mine && old.sync.s.length === s.spots.length) s.sync = old.sync;
       a.put(mine.has(s.artist) ? {...s, thumb: mine.get(s.artist), credit: '', ownThumb: true} : s); b.put(image, s.slug);
     }));
@@ -399,7 +405,7 @@ function list(){
   // 단어 순서와 상관없이, 띄어쓰기를 빼고 써도 찾음
   const hit = songs.filter(s => { const t = plain(s.title + ' ' + s.artist); return words.every(w => t.includes(w)) || t.replace(/ /g, '').includes(words.join('')); });
   $('songs').innerHTML = hit.map(s => `<a href="#${s.slug}">${face(s)}<div><b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div></a>`).join('');
-  $('empty').textContent = hit.length ? '' : songs.length ? '찾는 곡이 없어요.' : $('install').hidden ? '아직 곡이 없어요. 받은 곡 파일을 추가해 주세요.' : '';
+  $('empty').textContent = hit.length ? '' : songs.length ? '찾는 곡이 없어요.' : $('install').hidden ? '아직 곡이 없어요. 악보 링크를 넣거나 받은 곡 파일을 추가해 주세요.' : '';
 }
 $('q').oninput = list;
 async function load(){
@@ -694,6 +700,54 @@ $('done').onclick = () => {
   say('싱크를 저장했어요.');
 };
 
+// 같은 곡이 있으면 old, 저장할 이름은 slug
+function place(title, artist){
+  const old = songs.find(s => plain(s.title) === plain(title) && plain(s.artist) === plain(artist));
+  let slug = old?.slug ?? (title.normalize('NFKD').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'song');
+  if (!old) for (let n = 2, base = slug; ['songs-list', 'new-recording'].includes(slug) || songs.some(s => s.slug === slug); n++) slug = `${base}-${n}`;
+  return {old, slug};
+}
+
+// ---- 악보 링크로 곡 추가: 개인 중계 서버로 페이지를 받아(사이트가 다른 앱에서 바로 읽는 것을 막음) link.js가 악보로 만듦 ----
+let relay = null; try { relay = localStorage.getItem('relay'); } catch {}
+let linkJs, again = null;
+const loadLink = () => linkJs ??= new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = 'link.js'; s.onload = ok; s.onerror = () => { linkJs = null; no(Error('인터넷에 연결하고 다시 시도해 주세요.')); }; document.head.append(s);
+});
+$('uopen').onclick = () => { $('urlform').hidden = false; $('add').hidden = true; $('userver').value = relay ?? ''; $('ufield').hidden = !!relay; $('umsg').textContent = $('msg').textContent = ''; $('uurl').focus(); };
+$('uclose').onclick = () => { $('urlform').hidden = true; $('add').hidden = false; again = null; };
+$('urlform').onsubmit = async e => {
+  e.preventDefault(); const note = t => $('umsg').textContent = t;
+  const url = $('uurl').value.match(/https:\/\/tabs\.ultimate-guitar\.com\/tab\/[^\s?#]+/)?.[0], typed = $('uyt').value.trim(), yt = typed && Sync.videoId(typed);
+  if (!url) return note('Ultimate Guitar의 악보 주소를 넣어 주세요. https://tabs.ultimate-guitar.com/tab/으로 시작해요.');
+  if (typed && !yt) return note('유튜브 링크가 아니에요. 비워 두면 자동으로 찾아요.');
+  let base; try { base = new URL($('userver').value.trim()); if (base.protocol !== 'https:' || !base.searchParams.get('key')) throw 0; } catch { $('ufield').hidden = false; return note('서버 주소를 열쇠(?key=…)까지 모두 붙여 넣어 주세요.'); }
+  base.searchParams.delete('check'); $('ugo').disabled = true;
+  try {
+    let data = again?.url === url ? again.data : null;
+    if (!data) {
+      note('악보를 받는 중이에요.'); await loadLink();
+      const ask = new URL(base); ask.searchParams.set('url', url);
+      let r; try { r = await fetch(ask, {signal: AbortSignal.timeout?.(25000)}); } catch { $('ufield').hidden = false; throw Error('서버에 연결하지 못했어요. 인터넷 연결과 서버 주소를 확인해 주세요.'); }
+      const page = await r.text();
+      if (!r.ok) { if (page.startsWith('열쇠')) $('ufield').hidden = false; throw Error(page.length < 60 && /[가-힣]/.test(page) ? page : `악보 사이트에서 받지 못했어요(응답 번호 ${r.status}). 주소를 확인하고, 계속되면 사이트가 서버를 막은 것이니 잠시 쉬었다 해 주세요.`); }
+      try { localStorage.setItem('relay', relay = String(base)); } catch {}
+      data = TabPage.read(page);
+    }
+    const {title, artist: by, sections, videos, notes} = data, artist = songs.find(s => plain(s.artist) === plain(by))?.artist ?? by, {old, slug} = place(title, artist);
+    if (old && again?.url !== url) { again = {url, data}; return note(`${title}은(는) 이미 있는 곡이에요. "추가"를 한 번 더 누르면 이 악보로 바뀌어요.`); }
+    note('악보를 그리는 중이에요.');
+    const d = await TabPage.draw(data), used = [...new Set(d.spots.map(s => s[0]))], odd = used.filter(c => !parse(c)), face = songs.find(s => s.artist === artist && s.thumb);
+    if (!d.spots.length) throw Error('이 페이지에서 코드를 찾지 못했어요.');
+    const song = {...check({slug, title, artist, ...d, chords: used.filter(parse), thumb: face?.thumb ?? null, credit: face?.credit ?? '', yt: videos}), ...(face?.ownThumb && {ownThumb: true}), ...(yt && {myYt: yt})};
+    await store.save([song]); navigator.storage?.persist?.().catch(() => {}); await load();
+    again = null; $('uurl').value = $('uyt').value = ''; note('');
+    if (odd.length) notes.push(`앱이 모르는 코드가 있어 터치해도 건반이 나오지 않아요: ${odd.join(', ')}`);
+    $('uclose').click(); $('msg').textContent = notes.length ? `${title}을(를) 추가했어요. ${notes.join(' ')}` : ''; location.hash = '#' + slug;
+  } catch (x) { note(x.message || '곡을 추가하지 못했어요.'); }
+  finally { $('ugo').disabled = false; }
+};
+
 // ---- 녹화로 곡 추가: 고르기 → 읽기(reader.js) → 제목과 가수 입력, 코드 고치기 → 저장 ----
 let draft = null, editing = -1;
 let readerJs;
@@ -771,11 +825,8 @@ $('eclose').onclick = () => { $('edit').hidden = true; $('recsong').querySelecto
 $('recsave').onclick = async () => {
   const title = $('rtitle').value.trim(), artist = $('rartist').value.trim(), d = draft;
   if (!title || !artist) { $('recmsg').textContent = '곡 제목과 가수를 적어 주세요.'; $(title ? 'rartist' : 'rtitle').focus(); return; }
-  // 제목과 가수가 같은 곡은 새로 만들지 않고 바꿈
-  const old = songs.find(s => plain(s.title) === plain(title) && plain(s.artist) === plain(artist));
+  const {old, slug} = place(title, artist);                            // 제목과 가수가 같은 곡은 새로 만들지 않고 바꿈
   if (old && d.replace !== old.slug) { d.replace = old.slug; $('recmsg').textContent = '이미 있는 곡이에요. 저장을 한 번 더 누르면 이 녹화로 바뀌어요.'; return; }
-  let slug = old?.slug ?? (title.normalize('NFKD').toLowerCase().replace(/['’]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'song');
-  if (!old) for (let n = 2, base = slug; ['songs-list', 'new-recording'].includes(slug) || songs.some(s => s.slug === slug); n++) slug = `${base}-${n}`;
   const face = songs.find(s => s.artist === artist && s.thumb);
   $('recsave').disabled = true;
   try {

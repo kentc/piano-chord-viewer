@@ -8,3 +8,6 @@
 - 아이패드: 세로는 위쪽에 영상, 가로는 오른쪽에 영상과 건반이 나옵니다.
 - 제목과 가수 이름 읽기: `ocr/`의 [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0)와 영어 학습 데이터. 영어 제목만 읽습니다.
 - 글꼴 Figtree: SIL Open Font License (`fonts/LICENSE.txt`)
+
+## 악보 링크로 곡 추가
+`link.js`가 Ultimate Guitar의 Chords 페이지를 읽어 악보 그림으로 만듭니다. 페이지는 사용자가 직접 만든 개인 중계 서버(주소와 열쇠는 기기에만 저장)를 거쳐 한 곡씩 받습니다.
