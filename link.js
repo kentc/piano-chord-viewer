@@ -17,7 +17,7 @@ const cap = s => decodeURIComponent(s).split('-').map(w => w[0] ? w[0].toUpperCa
 function read(copied, url, capo){
   let L = copied.replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b\ufeff]/g, '').split('\n');
   const head = L.map(l => l.trim().match(/^(.+?)(?: \(?ver(?:sion)? ?\d+\)?)? (?:Ukulele )?Chords(?: \(?ver(?:sion)? ?\d+\)?)? by (.+)$/i)).find(Boolean), link = url?.match(/\/tab\/([^\/]+)\/(.+?)-(?:ukulele-)?chords-\d+/);
-  if (url && !link) throw Error('코드 악보의 링크가 아니에요. 제목 옆에 Chords라고 적힌 악보의 링크를 넣어 주세요.');
+  if (url && !link && /-(?!chords)[a-z]+-\d+$/.test(url)) throw Error('코드 악보의 링크가 아니에요. 제목 옆에 Chords라고 적힌 악보의 링크를 넣어 주세요.');
   if (!head && !link) throw Error('곡 제목을 찾지 못했어요. 악보 링크도 함께 넣어 주세요.');
   const slim = t => t.normalize('NFKD').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
   if (head && link && slim(head[1]) !== slim(link[2]) && slim(head[2]) !== slim(link[1])) throw Error(`붙여 넣은 악보는 ${head[1]}인데 링크는 다른 곡이에요. 악보를 다시 복사하거나 링크를 비워 주세요.`);

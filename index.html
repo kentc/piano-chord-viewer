@@ -76,7 +76,7 @@ button.big{width:calc(100% - 32px)}.big input,.second input{position:absolute;in
 .second{display:block;position:relative;margin:10px 16px 0;height:46px;line-height:43px;border-radius:23px;border:1.5px solid var(--line);font-weight:700;text-align:center;cursor:pointer;overflow:hidden}
 #recwork{padding:0 16px;text-align:center}#recwork video{display:block;width:120px;margin:16px auto;border-radius:12px}#recwork progress{width:100%;height:12px;accent-color:var(--hit)}
 #rechead{display:block;width:calc(100% - 32px);margin:0 16px;border-radius:12px}
-#utext,#ucap{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:inherit;font:500 16px/1.3 inherit;font-family:inherit}#utext{font:13px/1.35 ui-monospace,monospace;white-space:pre;overflow:auto}#urlform .second{width:calc(100% - 32px)}#urlform{margin:16px;padding:4px 0 16px;background:#fff;border-radius:18px;box-shadow:0 0 0 1.5px var(--line)}#uclose{width:calc(100% - 32px)}
+#utext,#ucap{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:inherit;font:500 16px/1.3 inherit;font-family:inherit}#utext{font:13px/1.35 ui-monospace,monospace;white-space:pre;overflow:auto}#urlform .second{width:calc(100% - 32px)}#ugoto{text-decoration:none;color:inherit}#uerr{color:#b3261e;font-weight:600}#urlform{margin:16px;padding:4px 0 16px;background:#fff;border-radius:18px;box-shadow:0 0 0 1.5px var(--line)}#uclose{width:calc(100% - 32px)}
 .field{display:block;margin:12px 16px 0;font-weight:700}.field input,#ename{display:block;width:100%;height:48px;padding:0 14px;font:inherit;font-weight:500;color:inherit;background:#fff;border:1.5px solid var(--line);border-radius:14px;appearance:none}
 .field input:focus,#ename:focus{outline:3px solid var(--hit);outline-offset:0}
 #recsong{position:relative;margin-top:14px}#recsong img{display:block;width:100%;height:auto}
@@ -171,7 +171,8 @@ body:has(#player.playing) #sheet{padding-top:8px}body:has(#player.playing) #keys
 <nav id="songs" aria-label="곡 목록"></nav>
 <p class="note" id="empty" role="status"></p>
 <form id="urlform" hidden><label class="field">악보 링크<input id="uurl" inputmode="url" placeholder="Ultimate Guitar의 Chords 악보 주소" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
-<button type="button" class="second" id="ugoto">악보 열기</button>
+<a class="second" id="ugoto" href="#" target="_blank" rel="noopener">악보 열기</a>
+<p class="note" id="uerr" role="alert" hidden></p>
 <p class="note">열린 악보에서 글자를 길게 누르고 "전체 선택", "복사"를 차례로 누른 뒤 여기로 돌아오세요.</p>
 <button type="button" class="second" id="upaste">복사한 악보 붙여넣기</button><label class="field" id="ubox" hidden>복사한 악보<textarea id="utext" rows="5" placeholder="여기를 길게 눌러 붙여 넣으세요" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></label>
 <label class="field" id="ucapo" hidden>카포 (악보 위쪽 Capo에 적힌 숫자)<select id="ucap"><option value="">고르세요</option><option value="0">없음 (No capo)</option></select></label>
@@ -717,12 +718,20 @@ let linkJs, again = null;
 const loadLink = () => linkJs ??= new Promise((ok, no) => {
   const s = document.createElement('script'); s.src = 'link.js'; s.onload = ok; s.onerror = () => { linkJs = null; no(Error('인터넷에 연결하고 다시 시도해 주세요.')); }; document.head.append(s);
 });
-const tabUrl = () => $('uurl').value.match(/https:\/\/(?:tabs|www)\.ultimate-guitar\.com\/tab\/[^\s?#]+/)?.[0], uNote = t => $('umsg').textContent = t;
+const uNote = t => $('umsg').textContent = t, tabUrl = () => {
+  const m = $('uurl').value.trim().match(/(?:[a-z]+\.)?ultimate-guitar\.com\/tab\/[^\s?#]+/i)?.[0]; return m && 'https://' + m.replace(/^(?:(?:www|m)\.)?ultimate/i, 'tabs.ultimate');
+};
+const uErr = t => { $('uerr').textContent = t; $('uerr').hidden = !t; };
 for (let i = 1; i < 12; i++) $('ucap').add(new Option(i, i));
-function uClear(){ $('utext').value = $('ucap').value = ''; $('ucapo').hidden = $('ubox').hidden = true; again = null; uNote(''); }
+function uClear(){ $('utext').value = $('ucap').value = ''; $('ucapo').hidden = $('ubox').hidden = true; again = null; uNote(''); $('uurl').oninput(); }
 $('uopen').onclick = () => { $('urlform').hidden = false; $('add').hidden = true; $('msg').textContent = ''; uClear(); $('uurl').focus(); };
 $('uclose').onclick = () => { $('urlform').hidden = true; $('add').hidden = false; uClear(); };
-$('ugoto').onclick = () => { const u = tabUrl(); if (u) { uNote(''); open(u, '_blank', 'noopener'); } else uNote('Ultimate Guitar의 악보 주소를 먼저 넣어 주세요. https://tabs.ultimate-guitar.com/tab/으로 시작해요.'); };
+// 홈 화면 앱에서는 스크립트로 여는 새 창이 막힐 수 있어 진짜 링크로 엶
+$('uurl').oninput = () => { $('ugoto').href = tabUrl() ?? '#'; uErr(''); };
+$('ugoto').onclick = e => {
+  const u = tabUrl(); if (u) { $('ugoto').href = u; return uErr(''); }
+  e.preventDefault(); uErr($('uurl').value.trim() ? '이 주소는 악보 링크가 아니에요. ultimate-guitar.com/tab/이 들어 있는 주소를 넣어 주세요.' : '위 칸에 악보 링크를 먼저 넣어 주세요.'); $('uurl').focus();
+};
 $('upaste').onclick = async () => {
   let t = ''; try { t = await navigator.clipboard.readText(); } catch {}
   $('ubox').hidden = false; if (!t.trim()) { $('utext').focus(); return uNote('아래 칸을 길게 눌러 붙여 넣어 주세요.'); }
@@ -731,7 +740,7 @@ $('upaste').onclick = async () => {
 $('utext').oninput = () => { again = null; $('ucap').value = ''; $('ucapo').hidden = true; };
 $('urlform').onsubmit = async e => {
   e.preventDefault(); const note = uNote, url = tabUrl(), text = $('utext').value, typed = $('uyt').value.trim(), yt = typed && Sync.videoId(typed);
-  if ($('uurl').value.trim() && !url) return note('Ultimate Guitar의 악보 주소를 넣어 주세요. https://tabs.ultimate-guitar.com/tab/으로 시작해요.');
+  if ($('uurl').value.trim() && !url) return note('Ultimate Guitar의 악보 주소를 넣어 주세요. 주소에 ultimate-guitar.com/tab/이 들어 있어요.');
   if (!text.trim()) return note('"악보 열기"로 악보를 열어 전체를 복사한 뒤 "복사한 악보 붙여넣기"를 눌러 주세요.');
   if (typed && !yt) return note('유튜브 링크가 아니에요. 비워 두면 자동으로 찾아요.');
   $('ugo').disabled = true;
