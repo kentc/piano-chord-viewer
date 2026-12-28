@@ -442,7 +442,7 @@ function stopPlayer(){
 }
 async function startPlayer(s, from = 0){
   stopPlayer();
-  const me = pl = {s, n: from, t: 0, seen: 0, at: 0, line: -1, spot: -1, hold: 0, sync: null, go: false, ad: false}, alive = () => pl === me;
+  const me = pl = {s, n: from, t: 0, seen: 0, at: 0, line: -1, spot: -1, hold: 0, sync: null, go: false, ad: false, pos: 0}, alive = () => pl === me;
   $('player').hidden = false; $('pair').hidden = true; $('pair').innerHTML = ''; $('pp').textContent = '재생'; $('pp').disabled = true;
   $('speed').textContent = '1배'; $('speed').ariaLabel = '빠르기 1배'; $('yurl').value = '';
   $('find').href = 'https://www.youtube.com/results?' + new URLSearchParams({search_query: `${s.artist} ${s.title} official audio`});
@@ -520,15 +520,15 @@ function tell(){
 }
 
 // 재생 위치. 유튜브는 1초에 몇 번만 알려 주므로 그 사이는 시계로 이어 감.
-// 광고 중에도 유튜브는 "재생 중"이라고 하고 getCurrentTime()은 최대 1초를 어림해서 더하므로, 유튜브가 실제로 알려 준 노래 위치(playerInfo)가
-// 조금씩 앞으로 갈 때만 노래가 나오는 것으로 봄(pl.go). 멈춰 있으면 광고(pl.ad)
+// 광고 중에는 상태가 "시작 전"(-1)인데 위치는 광고의 시간으로 흐르고 광고마다 0으로 돌아감(아이패드 녹화로 확인).
+// 그래서 재생 중(1)이고 유튜브가 알려 준 위치(playerInfo)가 조금씩 앞으로 갈 때만 노래로 보고(pl.go), 광고(pl.ad) 동안은 직전 위치(pl.pos)에 머묾
 function clock(){
-  const v = pl.yt.playerInfo?.currentTime ?? pl.yt.getCurrentTime?.() ?? 0, now = performance.now(), run = pl.yt.getPlayerState?.() === 1, d = v - pl.seen;
+  const v = pl.yt.playerInfo?.currentTime ?? pl.yt.getCurrentTime?.() ?? 0, now = performance.now(), st = pl.yt.getPlayerState?.(), run = st === 1, d = v - pl.seen;
   if (d || !run) { pl.go = run && d > 0 && d < 3; pl.seen = v; pl.at = now; }
-  const idle = (now - pl.at) / 1000, ad = run && idle > 1.2;
-  if (ad) pl.go = false;
-  if (ad !== pl.ad && !pl.busy && (ad || pl.go || !run)) { pl.ad = ad; if (ad) say('광고가 끝나고 노래가 시작되면 악보도 따라가요.'); else tell(); }
-  return v + (pl.go ? Math.min(1, idle) * rate : 0);
+  const idle = (now - pl.at) / 1000, was = pl.ad;
+  if (st === -1 && v > 0 || run && idle > 1.2) { pl.ad = true; pl.go = false; if (run) pl.pos = v; } else if (pl.go) pl.ad = false;
+  if (pl.ad !== was && !pl.busy) { if (pl.ad) say('광고가 끝나고 노래가 시작되면 악보도 따라가요.'); else tell(); }
+  return pl.ad ? pl.pos : pl.pos = v + (pl.go ? Math.min(1, idle) * rate : 0);
 }
 const last = (a, t) => { let lo = 0, hi = a.length; while (lo < hi) { const m = lo + hi >> 1; if (a[m] <= t) lo = m + 1; else hi = m; } return lo - 1; };
 function tick(){
