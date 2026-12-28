@@ -1,18 +1,48 @@
-// 악보 링크로 곡 추가: Ultimate Guitar 페이지(html)를 읽어(read) 다른 곡과 같은 모양의 악보 그림으로 그림(draw).
-// 링크를 넣을 때만 불러옴. 화면과 저장은 index.html, 페이지를 받아 오는 일은 사용자의 중계 서버가 함
+// 악보 글로 곡 추가: Ultimate Guitar 화면에서 복사한 글을 읽어(read) 다른 곡과 같은 모양의 악보 그림으로 그림(draw).
+// 곡을 추가할 때만 불러옴. 화면과 저장은 index.html이 함
 window.TabPage = (() => {
 const SH = 'C C# D D# E F F# G G# A A# B'.split(' '), FL = 'C Db D Eb E F Gb G Ab A Bb B'.split(' '), ODD = {Cb: 11, Fb: 4, 'E#': 5, 'B#': 0};
 const num = x => SH.includes(x) ? SH.indexOf(x) : FL.includes(x) ? FL.indexOf(x) : ODD[x];
 const CH = /\[ch\](.*?)\[\/ch\]/g, HEAD = /^\s*\[(?!ch\])([^\]]+)\]\s*(.*)$/;
 
-// html → {title, artist, sections: [{name, lines: [[[코드, 글자]...]...]}], videos: [유튜브 id...], notes: [알릴 말...]}
-function read(page){
-  const raw = new DOMParser().parseFromString(page, 'text/html').querySelector('.js-store')?.getAttribute('data-content');
-  if (!raw) throw Error('악보가 없는 페이지예요. 사이트가 접근을 막았거나 주소가 바뀌었을 수 있어요.');
-  const {tab: t, tab_view: v} = JSON.parse(raw).store.page.data, text = v?.wiki_tab?.content;
-  if (!['Chords', 'Ukulele Chords'].includes(t.type) || !text) throw Error('코드 악보가 아니에요. 제목 옆에 Chords라고 적힌 악보의 링크를 넣어 주세요.');
-  const notes = [], tune = (v.meta?.tuning?.value ?? 'E A D G B E').split(' '), by = 'E A D G B E'.split(' ').map((b, i) => (((num(tune[i]) ?? 99) - num(b) + 6) % 12 + 12) % 12 - 6);
-  let move = +(v.meta?.capo ?? 0) || 0;                                 // 카포나 전체를 내린 조율은 피아노의 실제 음으로 옮김
+// 사이트 화면에서 복사한 글 → 코드 표시([ch])를 다시 붙여 build로. 제목 줄이 없으면 링크에서 제목과 가수를 읽음. capo: 사용자가 고른 카포
+// 카포를 알 수 없으면 {ask: true}를 돌려줌(아이패드 화면에서는 카포 숫자가 단추라 복사되지 않고, 아이폰 화면에서는 카포가 없으면 Capo 줄도 없음)
+const NAME = /^[|(]*([A-G][#b]?(?:maj|min|dim|aug|sus|add|alt|M|m|\d|[#b+°-]|\((?:maj|add|no|sus|[#b]|\d|,)+\))*(?:\/[A-G][#b]?)?)[*)|,]*$/, FILL = /^(?:\(?\d*[xX]\d*\)?|[|:%\/\-–—.,~*()]+|N\.?C\.?|\(?x ?\d+\)?|\d\)|&)$/i;
+function mark(l){
+  const w = l.match(/\S+/g) ?? [], n = w.filter(x => NAME.test(x)).length;
+  if (!n || w.some(x => !NAME.test(x) && !FILL.test(x)) && (n < 2 || n * 2 < w.length || /^A\s+[a-z]/.test(l.trim()))) return l;
+  return l.replace(/\S+/g, x => { const m = x.match(NAME); return m ? x.replace(m[1], `[ch]${m[1]}[/ch]`) : x; });
+}
+const cap = s => decodeURIComponent(s).split('-').map(w => w[0] ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
+function read(copied, url, capo){
+  let L = copied.replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b\ufeff]/g, '').split('\n');
+  const head = L.map(l => l.trim().match(/^(.+?)(?: \(?ver(?:sion)? ?\d+\)?)? (?:Ukulele )?Chords(?: \(?ver(?:sion)? ?\d+\)?)? by (.+)$/i)).find(Boolean), link = url?.match(/\/tab\/([^\/]+)\/(.+?)-(?:ukulele-)?chords-\d+/);
+  if (url && !link) throw Error('코드 악보의 링크가 아니에요. 제목 옆에 Chords라고 적힌 악보의 링크를 넣어 주세요.');
+  if (!head && !link) throw Error('곡 제목을 찾지 못했어요. 악보 링크도 함께 넣어 주세요.');
+  const slim = t => t.normalize('NFKD').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
+  if (head && link && slim(head[1]) !== slim(link[2]) && slim(head[2]) !== slim(link[1])) throw Error(`붙여 넣은 악보는 ${head[1]}인데 링크는 다른 곡이에요. 악보를 다시 복사하거나 링크를 비워 주세요.`);
+  const all = L.join('\n'), tune = all.match(/Tuning: ?((?:[A-G][#b]? ?){6})/)?.[1].trim();
+  // 악보 부분만 남김: 위쪽 단추와 정보, 아래쪽 평가와 댓글을 뺌
+  const first = L.findIndex(l => HEAD.test(l) || (mark(l).match(CH) ?? []).length > 1);
+  if (first < 0) throw Error('붙여 넣은 글에 코드가 없어요. 악보 화면에서 전체 선택을 하고 복사해 주세요.');
+  const top = L.findLastIndex((l, i) => i < first && /^(?:pdf|transpose|listen|simplify|guitar tuner|.*Tuning:.*Key:.*)$/i.test(l.trim())) + 1;
+  let end = L.findIndex((l, i) => i > first && /^(?:(?:please,? )?rate this tab|last update:.*|related tabs|more versions|[\d,]+ comments?)$/i.test(l.trim())); if (end < 0) end = L.length;
+  while (end > top && /^x?$/i.test(L[end - 1].trim())) end--;
+  const said = all.match(/^.*?Capo: ?(no capo|\d+)/im)?.[1] ?? L.slice(top, end).join('\n').match(/\b(no capo|capo\D{0,12}?(?:\d+))/i)?.[1];
+  if (capo == null) { if (!said && !(head && tune && !/Capo:/i.test(all))) return {ask: true}; capo = !said || /^no/i.test(said) ? 0 : +said.match(/\d+/)[0]; }
+  L = L.slice(top, end).map(l => /^[\s\d|()\-hpbrxX\/\\~.]*(?:--|\|)[\s\d|()\-hpbrxX\/\\~.]*$/.test(l) ? 'e|--' : mark(l));     // 좁은 화면에서 잘린 타브 줄도 한꺼번에 뺌
+  // 악보 앞 설명글에 [Coda] 같은 말이 있어도, 바로 뒤에 코드 줄이 오는 제목부터 시작
+  const start = L.findIndex((l, i) => HEAD.test(l) && [l, ...L.slice(i + 1).filter(x => x.trim()).slice(0, 2)].some(x => x.includes('[ch]')));
+  if (start > 0) L = L.slice(start);
+  const t = {title: head?.[1] ?? cap(link[2]), artist: head?.[2] ?? cap(link[1])}, r = build(t, L.join('\n'), tune, capo);
+  if (!r.sections.some(s => s.lines.some(l => l.some(x => x[0])))) throw Error('붙여 넣은 글에 코드가 없어요. 악보 화면에서 전체 선택을 하고 복사해 주세요.');
+  return r;
+}
+
+// 코드가 [ch]…[/ch]로 표시된 글 → {title, artist, sections: [{name, lines: [[[코드, 글자]...]...]}], notes: [알릴 말...]}
+function build(t, text, tuning, capo){
+  const notes = [], tune = (tuning ?? 'E A D G B E').split(' '), by = 'E A D G B E'.split(' ').map((b, i) => (((num(tune[i]) ?? 99) - num(b) + 6) % 12 + 12) % 12 - 6);
+  let move = capo;                                 // 카포나 전체를 내린 조율은 피아노의 실제 음으로 옮김
   if (tune.length === 6 && new Set(by).size === 1) move += by[0]; else notes.push('기타 조율이 특별한 악보라 코드의 음이 다를 수 있어요.');
   let names = FL;
   const up = c => {
@@ -49,10 +79,7 @@ function read(page){
     }
   }
   if (lost) notes.push('기타 타브 줄은 뺐어요.');
-  // 같은 노래의 악보들에 적힌 영상: 이 악보의 것을 먼저, 나머지는 많이 적힌 순서로. 공연 영상은 뺌
-  const seen = new Map(), vote = (r, n) => { if (!/live/i.test(r?.performance ?? '')) for (const u of r?.video_urls ?? []) { const id = window.Sync.videoId(u); if (id) seen.set(id, (seen.get(id) ?? 0) + n); } };
-  vote(t.recording, 100); for (const o of v.versions ?? []) vote(o.recording, 1);
-  return {title: t.song_name, artist: t.artist_name, sections: secs.filter(s => s.lines.length), videos: [...seen].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 3), notes};
+  return {...t, sections: secs.filter(s => s.lines.length), notes};
 }
 
 // 화면 밖에서 줄을 배치한 뒤 같은 자리에 그림으로 옮김. → {image, width, height, spots, words}

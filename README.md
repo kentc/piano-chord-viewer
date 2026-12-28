@@ -10,4 +10,4 @@
 - 글꼴 Figtree: SIL Open Font License (`fonts/LICENSE.txt`)
 
 ## 악보 링크로 곡 추가
-`link.js`가 Ultimate Guitar의 Chords 페이지를 읽어 악보 그림으로 만듭니다. 페이지는 사용자가 직접 만든 개인 중계 서버(주소와 열쇠는 기기에만 저장)를 거쳐 한 곡씩 받습니다.
+Ultimate Guitar의 Chords 악보를 사용자가 열어 전체 복사한 글을 앱에 붙여 넣으면, `link.js`가 기기 안에서 악보 그림으로 만듭니다. 사이트가 다른 서버의 접근을 막으므로 앱이 페이지를 직접 받지 않습니다.
