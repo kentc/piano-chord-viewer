@@ -15,17 +15,18 @@ function mark(l){
 }
 const cap = s => decodeURIComponent(s).split('-').map(w => w[0] ? w[0].toUpperCase() + w.slice(1) : w).join(' ');
 function read(copied, url, capo){
+  url ??= copied.match(/^Link: (\S+)$/m)?.[1];
   let L = copied.replace(/\r\n?/g, '\n').replace(/[\u00a0\u2007\u202f]/g, ' ').replace(/[\u200b\ufeff]/g, '').split('\n');
   const head = L.map(l => l.trim().match(/^(.+?)(?: \(?ver(?:sion)? ?\d+\)?)? (?:Ukulele )?Chords(?: \(?ver(?:sion)? ?\d+\)?)? by (.+)$/i)).find(Boolean), link = url?.match(/\/tab\/([^\/]+)\/(.+?)-(?:ukulele-)?chords-\d+/);
   if (url && !link && /-(?!chords)[a-z]+-\d+$/.test(url)) throw Error('코드 악보의 링크가 아니에요. 제목 옆에 Chords라고 적힌 악보의 링크를 넣어 주세요.');
-  if (!head && !link) throw Error('곡 제목을 찾지 못했어요. 악보 링크도 함께 넣어 주세요.');
+  if (!head && !link) throw Error('곡 제목을 찾지 못했어요. 제목부터 다시 복사하거나 아래에 악보 링크도 넣어 주세요.');
   const slim = t => t.normalize('NFKD').toLowerCase().replace(/&/g, 'and').replace(/[^a-z0-9]/g, '');
   if (head && link && slim(head[1]) !== slim(link[2]) && slim(head[2]) !== slim(link[1])) throw Error(`붙여 넣은 악보는 ${head[1]}인데 링크는 다른 곡이에요. 악보를 다시 복사하거나 링크를 비워 주세요.`);
   const all = L.join('\n'), tune = all.match(/Tuning: ?((?:[A-G][#b]? ?){6})/)?.[1].trim();
   // 악보 부분만 남김: 위쪽 단추와 정보, 아래쪽 평가와 댓글을 뺌
   const first = L.findIndex(l => HEAD.test(l) || (mark(l).match(CH) ?? []).length > 1);
   if (first < 0) throw Error('붙여 넣은 글에 코드가 없어요. 악보 화면에서 전체 선택을 하고 복사해 주세요.');
-  const top = L.findLastIndex((l, i) => i < first && /^(?:pdf|transpose|listen|simplify|guitar tuner|.*Tuning:.*Key:.*)$/i.test(l.trim())) + 1;
+  const top = L.findLastIndex((l, i) => i < first && /^(?:pdf|transpose|listen|simplify|guitar tuner|.*Tuning:.*Key:.*|Videos:.*)$/i.test(l.trim())) + 1;
   let end = L.findIndex((l, i) => i > first && /^(?:(?:please,? )?rate this tab|last update:.*|related tabs|more versions|[\d,]+ comments?)$/i.test(l.trim())); if (end < 0) end = L.length;
   while (end > top && /^x?$/i.test(L[end - 1].trim())) end--;
   const said = all.match(/^.*?Capo: ?(no capo|\d+)/im)?.[1] ?? L.slice(top, end).join('\n').match(/\b(no capo|capo\D{0,12}?(?:\d+))/i)?.[1];
@@ -36,6 +37,9 @@ function read(copied, url, capo){
   if (start > 0) L = L.slice(start);
   const t = {title: head?.[1] ?? cap(link[2]), artist: head?.[2] ?? cap(link[1])}, r = build(t, L.join('\n'), tune, capo);
   if (!r.sections.some(s => s.lines.some(l => l.some(x => x[0])))) throw Error('붙여 넣은 글에 코드가 없어요. 악보 화면에서 전체 선택을 하고 복사해 주세요.');
+  // 책갈피가 함께 복사한 영상: 이 악보의 것을 먼저, 나머지는 많이 적힌 순서로
+  const seen = new Map(); for (const u of (copied.match(/^Videos: (.*)$/m)?.[1] ?? '').split(' ')) { const id = window.Sync.videoId(u); if (id) seen.set(id, (seen.get(id) ?? (seen.size ? 0 : 100)) + 1); }
+  r.videos = [...seen].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 3);
   return r;
 }
 
@@ -139,5 +143,22 @@ async function draw({sections}){
     return {image, width, height, spots, words};
   } finally { host.remove(); }
 }
-return {read, draw};
+// 사파리 책갈피: 사용자가 열어 둔 악보 화면에서 누르면 제목, 카포, 악보, 적혀 있는 유튜브 주소를 복사함. 문자열로 바꿔 쓰므로 바깥 변수를 쓰지 않음
+const BOOK = function(){
+  const D = document, one = s => (s || '').replace(/\s+/g, ' ').trim(), old = D.getElementById('pianocopy'); old && old.remove();
+  const pre = D.querySelector('pre'), H = D.querySelector('h1'), h = H ? one(/ by \S/.test(one(H.innerText)) ? H.innerText : H.parentElement.innerText) : '', box = D.createElement('div'), b = D.createElement('button'), page = D.body.innerText;
+  box.id = 'pianocopy'; box.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:rgba(20,6,58,.75);display:flex;align-items:center;justify-content:center';
+  b.style.cssText = 'font:700 22px/1.5 sans-serif;padding:24px 32px;border:0;border-radius:24px;background:#7f14ff;color:#fff;max-width:80%;white-space:pre-line'; box.append(b); D.body.append(box);
+  const say = t => { b.textContent = t; b.onclick = () => box.remove(); };
+  if (!pre || !/chords/i.test(h)) return say('여기에는 코드 악보가 없어요.\n제목에 Chords라고 적힌 악보에서 눌러 주세요.');
+  const cut = page.indexOf('[') < 0 ? page : page.slice(0, page.indexOf(one(pre.innerText.split('\n').find(l => l.trim())))), cap = (cut.match(/Capo:\s*(no capo|\d+)/i) || [])[1], tune = (page.match(/Tuning:\s*((?:[A-G][#b]? ?){6})/) || [])[1];
+  let v = []; try { const j = D.querySelector('.js-store'), d = (j ? JSON.parse(j.dataset.content) : window.UGAPP).store.page.data; if (location.pathname.endsWith('-' + d.tab.id)) v = [d.tab, ...(d.tab_view.versions || [])].map(t => t.recording).filter(x => x && !/live/i.test(x.performance || '')).flatMap(x => x.video_urls || []); } catch (e) {}
+  const text = [h, 'Tuning: ' + one(tune || 'E A D G B E'), 'Capo: ' + (cap || (/Capo:/i.test(cut) ? '' : 'no capo')), 'Link: ' + location.href.split(/[?#]/)[0], 'Videos: ' + v.join(' '), '', pre.innerText, 'Related tabs'].join('\n');
+  const done = () => { say('악보를 복사했어요.\n피아노 코드 앱으로 돌아가세요.'); setTimeout(() => box.remove(), 2500); };
+  const hand = () => { const a = D.createElement('textarea'); a.value = text; box.append(a); a.select(); const ok = D.execCommand('copy'); a.remove(); ok ? done() : say('복사하지 못했어요. 책갈피를 다시 눌러 주세요.'); };
+  const go = f => { try { navigator.clipboard.writeText(text).then(done, f); } catch (e) { f(); } };
+  go(() => { b.textContent = '여기를 눌러 악보 복사'; b.onclick = () => go(hand); });
+};
+const book = 'javascript:' + encodeURIComponent(`(${BOOK})()`);
+return {read, draw, book};
 })();

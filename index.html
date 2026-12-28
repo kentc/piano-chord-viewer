@@ -76,7 +76,7 @@ button.big{width:calc(100% - 32px)}.big input,.second input{position:absolute;in
 .second{display:block;position:relative;margin:10px 16px 0;height:46px;line-height:43px;border-radius:23px;border:1.5px solid var(--line);font-weight:700;text-align:center;cursor:pointer;overflow:hidden}
 #recwork{padding:0 16px;text-align:center}#recwork video{display:block;width:120px;margin:16px auto;border-radius:12px}#recwork progress{width:100%;height:12px;accent-color:var(--hit)}
 #rechead{display:block;width:calc(100% - 32px);margin:0 16px;border-radius:12px}
-#utext,#ucap{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:inherit;font:500 16px/1.3 inherit;font-family:inherit}#utext{font:13px/1.35 ui-monospace,monospace;white-space:pre;overflow:auto}#urlform .second{width:calc(100% - 32px)}#ugoto{text-decoration:none;color:inherit}#uerr{color:#b3261e;font-weight:600}#urlform{margin:16px;padding:4px 0 16px;background:#fff;border-radius:18px;box-shadow:0 0 0 1.5px var(--line)}#uclose{width:calc(100% - 32px)}
+#utext,#ucap{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 14px;border:1.5px solid var(--line);border-radius:14px;background:#fff;color:inherit;font:500 16px/1.3 inherit;font-family:inherit}#utext{font:13px/1.35 ui-monospace,monospace;white-space:pre;overflow:auto}#urlform .second{width:calc(100% - 32px)}#urlform button.second{background:none;color:inherit;font:700 16px/1 inherit;font-family:inherit}#urlform details{margin:16px 16px 0;border-top:1px solid var(--line);padding-top:12px}#urlform summary{font-weight:700;cursor:pointer}#urlform details :is(.field,.second,.note){margin-left:0;margin-right:0;width:100%}#urlform details li{margin:6px 0}#urlform details ol{padding-left:22px;font-size:15px;line-height:1.5}#ugoto{text-decoration:none;color:inherit}#uerr{color:#b3261e;font-weight:600}#urlform{margin:16px;padding:4px 0 16px;background:#fff;border-radius:18px;box-shadow:0 0 0 1.5px var(--line)}#uclose{width:calc(100% - 32px)}
 .field{display:block;margin:12px 16px 0;font-weight:700}.field input,#ename{display:block;width:100%;height:48px;padding:0 14px;font:inherit;font-weight:500;color:inherit;background:#fff;border:1.5px solid var(--line);border-radius:14px;appearance:none}
 .field input:focus,#ename:focus{outline:3px solid var(--hit);outline-offset:0}
 #recsong{position:relative;margin-top:14px}#recsong img{display:block;width:100%;height:auto}
@@ -170,15 +170,17 @@ body:has(#player.playing) #sheet{padding-top:8px}body:has(#player.playing) #keys
 <input id="q" type="search" placeholder="제목이나 가수 이름으로 검색" aria-label="곡 검색" autocomplete="off" autocorrect="off" spellcheck="false">
 <nav id="songs" aria-label="곡 목록"></nav>
 <p class="note" id="empty" role="status"></p>
-<form id="urlform" hidden><label class="field">악보 링크<input id="uurl" inputmode="url" placeholder="Ultimate Guitar의 Chords 악보 주소" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
-<a class="second" id="ugoto" href="#" target="_blank" rel="noopener">악보 열기</a>
-<p class="note" id="uerr" role="alert" hidden></p>
-<p class="note">열린 악보에서 글자를 길게 누르고 "전체 선택", "복사"를 차례로 누른 뒤 여기로 돌아오세요.</p>
-<button type="button" class="second" id="upaste">복사한 악보 붙여넣기</button><label class="field" id="ubox" hidden>복사한 악보<textarea id="utext" rows="5" placeholder="여기를 길게 눌러 붙여 넣으세요" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></label>
-<label class="field" id="ucapo" hidden>카포 (악보 위쪽 Capo에 적힌 숫자)<select id="ucap"><option value="">고르세요</option><option value="0">없음 (No capo)</option></select></label>
+<form id="urlform" hidden><p class="note"><b>1.</b> 사파리에서 악보를 열고, 책갈피 "악보 복사"를 누르세요.<br><b>2.</b> 여기로 돌아와 아래 버튼을 누르세요.</p>
 <label class="field">유튜브 링크 (없어도 돼요)<input id="uyt" inputmode="url" placeholder="비워 두면 자동으로 찾아요" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
-<button class="big" id="ugo">추가</button><p class="note" id="umsg" role="status"></p><button type="button" class="second" id="uclose">닫기</button></form>
-<div id="add" hidden><button class="big" id="uopen">악보 링크로 곡 추가</button><label class="second">화면 녹화로 추가<input id="recfile" type="file" accept="video/*"></label>
+<button type="button" class="big" id="upaste">복사한 악보로 추가</button><p class="note" id="umsg" role="status"></p>
+<label class="field" id="ubox" hidden>복사한 악보<textarea id="utext" rows="5" placeholder="여기를 길게 눌러 붙여 넣으세요" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></textarea></label>
+<label class="field" id="ucapo" hidden>카포 (악보 위쪽 Capo에 적힌 숫자)<select id="ucap"><option value="">고르세요</option><option value="0">없음 (No capo)</option></select></label>
+<button class="second" id="ugo" hidden>추가</button>
+<details id="ubook"><summary>처음 한 번만: 책갈피 만들기</summary><ol><li>아래 "책갈피 코드 복사"를 누르세요.</li><li>사파리에서 아무 페이지나 열고 공유 버튼에서 "책갈피 추가"를 골라, 이름을 "악보 복사"로 저장하세요.</li><li>사파리의 책갈피 목록에서 "악보 복사"를 길게 눌러 "편집"을 고르세요.</li><li>주소를 모두 지우고, 복사한 코드를 붙여 넣은 뒤 저장하세요.</li></ol><button type="button" class="second" id="ucode">책갈피 코드 복사</button><p class="note" id="ucmsg" role="status"></p></details>
+<details id="uhand"><summary>책갈피 없이 손으로 복사하기</summary><label class="field">악보 링크<input id="uurl" inputmode="url" placeholder="Ultimate Guitar의 Chords 악보 주소" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"></label>
+<a class="second" id="ugoto" href="#" target="_blank" rel="noopener">악보 열기</a><p class="note" id="uerr" role="alert" hidden></p><p class="note">맨 위 제목을 길게 눌러 고른 뒤, 파란 선 끝의 동그라미를 악보 끝까지 끌고 "복사"를 누르세요. 악보 부분만 복사했다면 위에 링크도 넣어 주세요. 그다음 여기로 돌아와 "복사한 악보로 추가"를 누르세요.</p></details>
+<button type="button" class="second" id="uclose">닫기</button></form>
+<div id="add" hidden><button class="big" id="uopen">악보 복사해서 곡 추가</button><label class="second">화면 녹화로 추가<input id="recfile" type="file" accept="video/*"></label>
 <label class="second">곡 파일 추가<input id="file" type="file" accept=".json,application/json" multiple></label></div>
 <p class="note" id="msg" role="status"></p>
 </main>
@@ -409,7 +411,7 @@ function list(){
   // 단어 순서와 상관없이, 띄어쓰기를 빼고 써도 찾음
   const hit = songs.filter(s => { const t = plain(s.title + ' ' + s.artist); return words.every(w => t.includes(w)) || t.replace(/ /g, '').includes(words.join('')); });
   $('songs').innerHTML = hit.map(s => `<a href="#${s.slug}">${face(s)}<div><b>${esc(s.title)}</b><span>${esc(s.artist)}</span></div></a>`).join('');
-  $('empty').textContent = hit.length ? '' : songs.length ? '찾는 곡이 없어요.' : $('install').hidden ? '아직 곡이 없어요. 악보 링크를 넣거나 받은 곡 파일을 추가해 주세요.' : '';
+  $('empty').textContent = hit.length ? '' : songs.length ? '찾는 곡이 없어요.' : $('install').hidden ? '아직 곡이 없어요. 악보를 복사해 넣거나 받은 곡 파일을 추가해 주세요.' : '';
 }
 $('q').oninput = list;
 async function load(){
@@ -723,8 +725,12 @@ const uNote = t => $('umsg').textContent = t, tabUrl = () => {
 };
 const uErr = t => { $('uerr').textContent = t; $('uerr').hidden = !t; };
 for (let i = 1; i < 12; i++) $('ucap').add(new Option(i, i));
-function uClear(){ $('utext').value = $('ucap').value = ''; $('ucapo').hidden = $('ubox').hidden = true; again = null; uNote(''); $('uurl').oninput(); }
-$('uopen').onclick = () => { $('urlform').hidden = false; $('add').hidden = true; $('msg').textContent = ''; uClear(); $('uurl').focus(); };
+function uClear(){ $('utext').value = $('ucap').value = $('ucmsg').textContent = ''; $('ucapo').hidden = $('ubox').hidden = $('ugo').hidden = true; again = null; uNote(''); $('uurl').oninput(); }
+$('uopen').onclick = () => { $('urlform').hidden = false; $('add').hidden = true; $('msg').textContent = ''; uClear(); loadLink().catch(() => {}); let had; try { had = localStorage.getItem('book'); } catch {} $('ubook').open = !had; };
+$('ucode').onclick = async () => {
+  try { if (!window.TabPage) await loadLink(); await navigator.clipboard.writeText(TabPage.book); try { localStorage.setItem('book', 1); } catch {} $('ucmsg').textContent = '코드를 복사했어요. 사파리에서 2번부터 이어서 하세요.'; }
+  catch { $('ucmsg').textContent = '복사하지 못했어요. 한 번 더 눌러 주세요.'; }
+};
 $('uclose').onclick = () => { $('urlform').hidden = true; $('add').hidden = false; uClear(); };
 // 홈 화면 앱에서는 스크립트로 여는 새 창이 막힐 수 있어 진짜 링크로 엶
 $('uurl').oninput = () => { $('ugoto').href = tabUrl() ?? '#'; uErr(''); };
@@ -734,30 +740,31 @@ $('ugoto').onclick = e => {
 };
 $('upaste').onclick = async () => {
   let t = ''; try { t = await navigator.clipboard.readText(); } catch {}
-  $('ubox').hidden = false; if (!t.trim()) { $('utext').focus(); return uNote('아래 칸을 길게 눌러 붙여 넣어 주세요.'); }
-  $('utext').value = t; $('utext').oninput(); uNote('붙여 넣었어요. "추가"를 눌러 주세요.');
+  if (!t.trim()) { $('ubox').hidden = $('ugo').hidden = false; $('utext').focus(); return uNote('아래 칸을 길게 눌러 악보를 붙여 넣고 "추가"를 눌러 주세요.'); }
+  if (/^javascript:/.test(t)) return uNote('지금은 책갈피 코드가 복사되어 있어요. 사파리에서 악보를 열고 책갈피 "악보 복사"를 누른 뒤 다시 해 주세요.');
+  $('utext').value = t; $('utext').oninput(); $('urlform').requestSubmit();
 };
 $('utext').oninput = () => { again = null; $('ucap').value = ''; $('ucapo').hidden = true; };
 $('urlform').onsubmit = async e => {
-  e.preventDefault(); const note = uNote, url = tabUrl(), text = $('utext').value, typed = $('uyt').value.trim(), yt = typed && Sync.videoId(typed);
+  e.preventDefault(); const note = uNote, url = $('uurl').value.trim() ? tabUrl() : undefined, text = $('utext').value, typed = $('uyt').value.trim(), yt = typed && Sync.videoId(typed);
   if ($('uurl').value.trim() && !url) return note('Ultimate Guitar의 악보 주소를 넣어 주세요. 주소에 ultimate-guitar.com/tab/이 들어 있어요.');
-  if (!text.trim()) return note('"악보 열기"로 악보를 열어 전체를 복사한 뒤 "복사한 악보 붙여넣기"를 눌러 주세요.');
+  if (!text.trim()) return note('사파리에서 악보를 복사한 뒤 "복사한 악보로 추가"를 눌러 주세요.');
   if (typed && !yt) return note('유튜브 링크가 아니에요. 비워 두면 자동으로 찾아요.');
-  $('ugo').disabled = true;
+  $('ugo').disabled = $('upaste').disabled = true;
   try {
     await loadLink(); const data = TabPage.read(text, url, $('ucap').value === '' ? null : +$('ucap').value);
-    if (data.ask) { $('ucapo').hidden = false; return note('카포 숫자는 복사되지 않았어요. 악보 위쪽의 Capo를 보고 고른 뒤 "추가"를 눌러 주세요.'); }
+    if (data.ask) { $('ucapo').hidden = $('ugo').hidden = false; return note('카포 숫자는 복사되지 않았어요. 악보 위쪽의 Capo를 보고 고른 뒤 "추가"를 눌러 주세요.'); }
     const {title, artist: by, notes} = data, artist = songs.find(s => plain(s.artist) === plain(by))?.artist ?? by, {old, slug} = place(title, artist);
-    if (old && again !== slug) { again = slug; return note(`${title}은(는) 이미 있는 곡이에요. "추가"를 한 번 더 누르면 이 악보로 바뀌어요.`); }
+    if (old && again !== slug) { again = slug; $('ugo').hidden = false; return note(`${title}은(는) 이미 있는 곡이에요. 아래 "추가"를 누르면 이 악보로 바뀌어요.`); }
     note('악보를 그리는 중이에요.');
     const d = await TabPage.draw(data), used = [...new Set(d.spots.map(s => s[0]))], odd = used.filter(c => !parse(c)), face = songs.find(s => s.artist === artist && s.thumb);
-    const song = {...check({slug, title, artist, ...d, chords: used.filter(parse), thumb: face?.thumb ?? null, credit: face?.credit ?? ''}), ...(face?.ownThumb && {ownThumb: true}), ...(yt && {myYt: yt})};
+    const song = {...check({slug, title, artist, ...d, chords: used.filter(parse), thumb: face?.thumb ?? null, credit: face?.credit ?? '', ...(data.videos.length && {yt: data.videos})}), ...(face?.ownThumb && {ownThumb: true}), ...(yt && {myYt: yt})};
     await store.save([song]); navigator.storage?.persist?.().catch(() => {}); await load();
     $('uurl').value = $('uyt').value = '';
     if (odd.length) notes.push(`앱이 모르는 코드가 있어 터치해도 건반이 나오지 않아요: ${odd.join(', ')}`);
     $('uclose').click(); $('msg').textContent = notes.length ? `${title}을(를) 추가했어요. ${notes.join(' ')}` : ''; location.hash = '#' + slug;
-  } catch (x) { note(x.message || '곡을 추가하지 못했어요.'); }
-  finally { $('ugo').disabled = false; }
+  } catch (x) { note(x.message || '곡을 추가하지 못했어요.'); if (/링크/.test(x.message)) $('uhand').open = true; }
+  finally { $('ugo').disabled = $('upaste').disabled = false; }
 };
 
 // ---- 녹화로 곡 추가: 고르기 → 읽기(reader.js) → 제목과 가수 입력, 코드 고치기 → 저장 ----

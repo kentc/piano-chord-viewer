@@ -9,5 +9,5 @@
 - 제목과 가수 이름 읽기: `ocr/`의 [Tesseract.js](https://github.com/naptha/tesseract.js) (Apache-2.0)와 영어 학습 데이터. 영어 제목만 읽습니다.
 - 글꼴 Figtree: SIL Open Font License (`fonts/LICENSE.txt`)
 
-## 악보 링크로 곡 추가
-Ultimate Guitar의 Chords 악보를 사용자가 열어 전체 복사한 글을 앱에 붙여 넣으면, `link.js`가 기기 안에서 악보 그림으로 만듭니다. 사이트가 다른 서버의 접근을 막으므로 앱이 페이지를 직접 받지 않습니다.
+## 악보를 복사해서 곡 추가
+Ultimate Guitar의 Chords 악보를 사용자가 사파리에서 열고, 앱이 알려 주는 책갈피(`link.js`의 BOOK)나 손으로 복사한 글을 앱에 넣으면 `link.js`가 기기 안에서 악보 그림으로 만듭니다. 앱이 사이트에 직접 접속하지는 않습니다.
