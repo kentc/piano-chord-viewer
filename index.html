@@ -613,7 +613,11 @@ function chordNow(n){
   pl.spot = n; const seq = pl.seq ??= pl.sync.s.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(p => p[1]);
   song.querySelector('.now')?.classList.remove('now');
   const known = seq.slice(Math.max(0, n)).map(i => [i, pl.s.spots[i][0]]).filter(p => parse(p[1])), now = n < 0 ? null : pl.s.spots[seq[n]][0];
-  if (n >= 0) spotEl(seq[n])?.classList.add('now');
+  if (n >= 0) {
+    const el = spotEl(seq[n]); el?.classList.add('now');
+    const r = el?.getBoundingClientRect(), top = wideSide.matches || phoneSide.matches ? 0 : Math.max(0, $('player').getBoundingClientRect().bottom);
+    if (r && pl.go && (r.top < top || r.bottom > innerHeight - 8)) follow(pl.lines.find(l => l.spots.includes(seq[n])));                // 코드가 가사보다 먼저 다음 줄로 넘어가 화면 밖일 때
+  }
   const a = now && parse(now) ? now : null, b = known.find(p => p[1] !== now)?.[1];
   const card = (label, c) => `<div><span>${label}${c ? `<b>${esc(pretty(c))}</b>` : '<b>끝</b>'}</span>${c ? keyboard(chord(c)) : ''}</div>`;
   $('pair').hidden = false; $('pair').innerHTML = card('지금', a ?? known[0]?.[1]) + card('다음', b);

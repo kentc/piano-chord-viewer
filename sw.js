@@ -1,5 +1,5 @@
 // 앱 파일을 폰에 저장해 두고, 열 때는 저장본을 먼저 쓴다. 인터넷이 되면 뒤에서 새 버전을 받아 다음에 열 때 적용한다.
-const CACHE = 'piano-chords-v10';
+const CACHE = 'piano-chords-v11';
 const OCR = 'piano-ocr-v1';   // 제목 읽기 엔진(ocr/). 크고 잘 바뀌지 않아 따로 두고, 바꾸면 이 번호를 올릴 것
 const FILES = ['./', 'reader.js', 'sync.js', 'manifest.webmanifest', 'fonts/figtree.woff2', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 

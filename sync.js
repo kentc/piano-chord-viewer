@@ -71,7 +71,7 @@ function lrcWords(lrc){
   rows.sort((a, b) => a[0] - b[0]);
   return rows.flatMap(([t, text], i) => {
     const ws = plain(text).split(' ').filter(Boolean), len = ws.join('').length, end = rows[i + 1]?.[0] ?? t + 5;
-    const dur = Math.min(end - t, Math.max(2, ws.length * .8)) * .94; let n = 0;
+    const dur = Math.min(end - t, Math.max(1.6, ws.length * .42)) * .94; let n = 0;
     return ws.map(w => { const at = t + dur * n / len; n += w.length; return [w, at]; });
   });
 }
@@ -132,8 +132,51 @@ function timeAt(p, x){
   const [a, b] = [p[k - 1], p[k]], inside = x >= a[0] && x <= b[0], slope = inside ? (b[1] - a[1]) / Math.max(1, b[0] - a[0]) : (p.at(-1)[1] - p[0][1]) / Math.max(60, p.at(-1)[0] - p[0][0]);
   return inside ? a[1] + (x - a[0]) * slope : x < a[0] ? a[1] + (x - a[0]) * slope : b[1] + (x - b[0]) * slope;
 }
-// at: align의 결과, end: 노래의 길이
-function timeline(lines, spots, at, end){
+// 박자에 맞추기: 코드가 바뀌는 간격은 대개 마디 길이(P)의 배수(반, 1, 2, 4마디...)이므로, 가사로 어림한 시간에 가깝으면서 간격이 고른 시간표를 찾음
+const STEP = .1, LEN = [[1, 1.3], [2, 0], [3, 3], [4, .8], [6, 2.4], [8, 1.8], [12, 4], [16, 5], [20, 6], [24, 7], [32, 8], [40, 9], [48, 10], [56, 11], [64, 12], [80, 13], [96, 14], [112, 15]];      // [반 마디 수, 벌점]
+// hint: 코드마다 [어림한 초, 믿는 정도(초, 작을수록 믿음), 이보다 앞일 수 없는 초] 또는 null. guide: 처음 시간표(찾는 범위를 좁히는 데 씀)
+function pace(hint, guide, end, P, want, opt){
+  const n = hint.length, R = opt.range, W = Math.round(2 * R / STEP) + 1, base = guide.map(g => Math.round((g - R) / STEP));
+  const cost = (i, b) => { const t = (base[i] + b) * STEP; if (t < 0 || t > end) return 1e6; const h = hint[i]; if (!h) return .02 * Math.abs(t - guide[i]);
+    const d = (t - h[0]) / h[1]; return Math.min(opt.cap, d * d) + (h[2] != null && t < h[2] ? Math.min(6, (h[2] - t) * 4) : 0); };
+  let D = [0, 1].map(par => Float64Array.from({length: W}, (_, b) => cost(0, b) + par * .5));
+  const back = [], slack = Math.max(1, Math.round(P * .09 / STEP)), J = []; for (let j = -slack; j <= slack; j++) J.push([j, (j * STEP / (P * opt.jit)) ** 2]);
+  for (let i = 1; i < n; i++) {
+    const E = [new Float64Array(W).fill(1e9), new Float64Array(W).fill(1e9)], B = [new Int32Array(W), new Int32Array(W)], shift = base[i] - base[i - 1];
+    for (let par = 0; par < 2; par++) for (const [m, c0] of LEN) {
+      const np = (par + m) & 1, c = c0 + (par && !(m & 1) ? 1.2 : 0) + (want?.[i - 1] && want[i - 1] !== m ? opt.want : 0), g = m * P / 2 / STEP, Q = D[par], out = E[np], bk = B[np];
+      for (const [j, cj] of J) { const s = Math.round(g + j) - shift, cc = c + cj; for (let b = Math.max(0, s), z = Math.min(W, W + s); b < z; b++) { const v = Q[b - s] + cc; if (v < out[b]) { out[b] = v; bk[b] = ((b - s) << 8) | (par << 7) | m; } } }
+    }
+    for (let p = 0; p < 2; p++) for (let b = 0; b < W; b++) E[p][b] += cost(i, b);
+    back.push(B); D = E;
+  }
+  let p = 0, b = 0, v = 1e18; for (const q of [0, 1]) for (let k = 0; k < W; k++) if (D[q][k] < v) { v = D[q][k]; p = q; b = k; }
+  const t = Array(n), m = Array(n - 1).fill(0); t[n - 1] = (base[n - 1] + b) * STEP;
+  for (let i = n - 1; i > 0; i--) { const w = back[i - 1][p][b]; m[i - 1] = w & 127; p = w >> 7 & 1; b = w >> 8; t[i - 1] = (base[i - 1] + b) * STEP; }
+  return {t, m, v};
+}
+function beat(lines, spots, at, end, guide, opt = {}){
+  opt = {range: 9, cap: 8, jit: .05, want: 2, s0: 1, s1: 1.6, s2: 2.2, mid: 40, prior: 6, ...opt};
+  const ks = [], hint = [], line = [];
+  lines.forEach((l, i) => { const p = at[i]; l.spots.forEach((k, n) => {
+    ks.push(k); line.push([i, n]); if (opt.extra?.[k]) return hint.push(opt.extra[k]); if (!p.length) return hint.push(null);
+    const x = spots[k][1] + opt.mid, lo = p[0], hi = p.at(-1), e = timeAt(p, x);
+    hint.push(x <= lo[0] + 60 ? [Math.min(e, lo[1] + .3), opt.s0] : x <= hi[0] + 40 ? [e, opt.s1] : [Math.max(e, hi[1]), opt.s2, hi[1]]);
+  }); });
+  const g = ks.map(k => opt.extra?.[k]?.[0] ?? guide[k]); for (let i = 1; i < g.length; i++) g[i] = Math.max(g[i], g[i - 1]);
+  let best = null; const all = [];
+  for (const P of opt.P ? [.94, .96, .98, 1, 1.02, 1.04, 1.06].map(f => f * opt.P) : Array.from({length: 45}, (_, i) => 1.5 * 1.022 ** i)) { const r = pace(hint, g, end, P, null, opt); r.v += opt.prior * Math.log(P / 2.2) ** 2; r.P = P; if (!best || r.v < best.v) best = r; }
+  // 같은 코드가 같은 순서로 나오는 줄은 박자도 같다고 보고 한 번 더
+  const sig = line.map(([i, n], q) => lines[i].spots.map(k => spots[k][0]).join(' ') + '|' + n + '|' + (lines[i].spots.length - 1 === n ? spots[ks[q + 1]]?.[0] : '')), vote = {};
+  best.m.forEach((m, q) => { ((vote[sig[q]] ??= {})[m] ??= 0); vote[sig[q]][m]++; });
+  const want = best.m.map((m, q) => { const v = Object.entries(vote[sig[q]]).sort((a, b) => b[1] - a[1]); return v[0][1] > 1 ? +v[0][0] : 0; });
+  const P = best.P; for (const f of [.98, .99, 1, 1.01, 1.02]) { const r = pace(hint, g, end, P * f, want, opt); r.P = P * f; if (f === .98 || r.v < best.v) best = r; }
+  if (best.v > 1e5) return {s: guide};                                  // 악보가 노래보다 길어 박자대로는 다 들어가지 않을 때
+  const s = guide.slice(); ks.forEach((k, q) => s[k] = Math.round(best.t[q] * 100) / 100);
+  return {s, P: best.P, m: best.m};
+}
+// at: align의 결과, end: 노래의 길이. opt: beat의 설정(마디 길이 P나 이미 아는 코드 시간 extra를 알 때)
+function timeline(lines, spots, at, end, opt){
   const order = [];                                                   // 곡 순서대로: 줄의 첫머리, 이어서 그 줄의 코드들
   lines.forEach((l, i) => { if (!l.spots.length) order.push({i}); l.spots.forEach(k => order.push({i, k})); });
   let t = order.map(({i, k}) => {
@@ -144,9 +187,11 @@ function timeline(lines, spots, at, end){
   t = fill(t, end); if (!t) return null;
   const s = spots.map(() => 0), l = lines.map(() => null);
   order.forEach(({i, k}, n) => { if (k != null) s[k] = t[n]; l[i] ??= t[n]; });
-  // 가사가 첫 코드보다 먼저 시작하는 줄은 가사에 맞춤
-  lines.forEach((x, i) => { const p = at[i]; if (p.length > 1 && x.spots.length && p[0][1] < l[i]) l[i] = Math.max(p[0][1], i ? l[i - 1] + .3 : 0); });
-  return {l, s};
+  const b = spots.length > 3 ? beat(lines, spots, at, end || Math.max(...s) + 20, s, opt) : {s};
+  // 가사가 있는 줄은 노래가 시작되는 때에, 코드만 있는 줄은 첫 코드에 맞춤
+  lines.forEach((x, i) => { const p = at[i], c = x.spots.length ? b.s[x.spots[0]] : null; l[i] = p.length ? timeAt(p, x.words[0]?.[1] ?? 0) : c ?? l[i]; });
+  for (let i = 0; i < l.length; i++) l[i] = Math.round(Math.max(l[i], i ? l[i - 1] + .1 : 0) * 100) / 100;
+  return {l, s: b.s};
 }
 // 줄의 시작을 새로 정했을 때(직접 맞추기) 코드의 시간도 함께 옮김. marks: {줄 번호: 초}
 function retime(lines, spots, old, marks, end){
@@ -214,5 +259,5 @@ function videoId(text){
     return id?.match(/^[\w-]{11}/)?.[0] ?? null;
   } catch { return null; }
 }
-return {plain, short, readLines, addWords, readWords, align, timeline, retime, findLyrics, findVideo, videoId};
+return {timeAt, beat, plain, short, readLines, addWords, readWords, align, timeline, retime, findLyrics, findVideo, videoId};
 })();
