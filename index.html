@@ -442,7 +442,7 @@ function stopPlayer(){
 }
 async function startPlayer(s, from = 0){
   stopPlayer();
-  const me = pl = {s, n: from, t: 0, seen: 0, at: 0, line: -1, spot: -1, hold: 0, sync: null}, alive = () => pl === me;
+  const me = pl = {s, n: from, t: 0, seen: 0, at: 0, line: -1, spot: -1, hold: 0, sync: null, go: false, ad: false}, alive = () => pl === me;
   $('player').hidden = false; $('pair').hidden = true; $('pair').innerHTML = ''; $('pp').textContent = '재생'; $('pp').disabled = true;
   $('speed').textContent = '1배'; $('speed').ariaLabel = '빠르기 1배'; $('yurl').value = '';
   $('find').href = 'https://www.youtube.com/results?' + new URLSearchParams({search_query: `${s.artist} ${s.title} official audio`});
@@ -481,7 +481,7 @@ $('pp').onclick = () => {
   const st = pl.yt.getPlayerState(), me = pl;
   if (st === 1 || st === 3) return pl.yt.pauseVideo();
   pl.yt.playVideo();
-  pl.wait = setTimeout(() => { if (pl === me && pl.yt.getPlayerState() !== 1) say('시작되지 않으면 영상을 한 번 터치해 주세요.'); }, 2500);
+  pl.wait = setTimeout(() => { if (pl === me && pl.yt.getPlayerState() !== 1) say('광고가 나오면 끝난 뒤에 노래가 시작돼요. 아무것도 나오지 않으면 영상을 한 번 터치해 주세요.'); }, 2500);
 };
 
 // 이 영상의 시간표 준비: 저장된 것이 없으면 인터넷의 시간이 붙은 가사와 악보의 가사를 맞춤
@@ -519,11 +519,16 @@ function tell(){
   $('sooner').disabled = $('later').disabled = !y;
 }
 
-// 재생 위치. 유튜브는 1초에 몇 번만 알려 주므로 그 사이는 시계로 이어 감
+// 재생 위치. 유튜브는 1초에 몇 번만 알려 주므로 그 사이는 시계로 이어 감.
+// 광고 중에도 유튜브는 "재생 중"이라고 하고 getCurrentTime()은 최대 1초를 어림해서 더하므로, 유튜브가 실제로 알려 준 노래 위치(playerInfo)가
+// 조금씩 앞으로 갈 때만 노래가 나오는 것으로 봄(pl.go). 멈춰 있으면 광고(pl.ad)
 function clock(){
-  const v = pl.yt.getCurrentTime?.() ?? 0, now = performance.now(), run = pl.yt.getPlayerState?.() === 1;
-  if (v !== pl.seen || !run) { pl.seen = v; pl.at = now; }
-  return v + (run ? Math.min(.6, (now - pl.at) / 1000) * rate : 0);
+  const v = pl.yt.playerInfo?.currentTime ?? pl.yt.getCurrentTime?.() ?? 0, now = performance.now(), run = pl.yt.getPlayerState?.() === 1, d = v - pl.seen;
+  if (d || !run) { pl.go = run && d > 0 && d < 3; pl.seen = v; pl.at = now; }
+  const idle = (now - pl.at) / 1000, ad = run && idle > 1.2;
+  if (ad) pl.go = false;
+  if (ad !== pl.ad && !pl.busy && (ad || pl.go || !run)) { pl.ad = ad; if (ad) say('광고가 끝나고 노래가 시작되면 악보도 따라가요.'); else tell(); }
+  return v + (pl.go ? Math.min(1, idle) * rate : 0);
 }
 const last = (a, t) => { let lo = 0, hi = a.length; while (lo < hi) { const m = lo + hi >> 1; if (a[m] <= t) lo = m + 1; else hi = m; } return lo - 1; };
 function tick(){
@@ -532,7 +537,7 @@ function tick(){
   const t = clock(), y = pl.sync; pl.t = t;
   if (tapping || !y) return;
   const at = t - (y.shift ?? 0), started = t > .05;
-  if (looping?.b != null && pl.yt.getPlayerState() === 1 && !(performance.now() < looping.wait)) {
+  if (looping?.b != null && pl.go && !(performance.now() < looping.wait)) {
     const a = y.l[looping.a], b = y.l[looping.b + 1] ?? pl.yt.getDuration();
     if (at >= b - .05 || at < a - 2) { looping.wait = performance.now() + 900; return pl.yt.seekTo(Math.max(0, a + (y.shift ?? 0) - .3), true); }
   }
@@ -623,7 +628,7 @@ function aim(){
   const el = layer('mark'); el.hidden = !l; if (l) { box(el, 12, l.y0 - 8, pl.s.width - 12, l.y1 + 6); pl.hold = 0; follow(l); }
 }
 function hit(){
-  if (!pl.lines[tapping.i] || pl.yt.getPlayerState() !== 1) return;
+  if (!pl.lines[tapping.i] || !pl.go) return;
   tapping.marks[tapping.i] = Math.round(Math.max(0, clock() - .12 * rate) * 100) / 100;       // 손이 반응하는 시간만큼 당김
   tapping.done.push(tapping.i); const n = nextLine(tapping.i); tapping.i = n < 0 ? pl.lines.length : n; aim();
 }
