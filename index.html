@@ -549,8 +549,9 @@ async function prepare(me, fresh = false){
   const s = me.s, alive = () => pl === me;
   if (me.busy) return;
   await me.ready; if (!alive() || !me.lines || me.busy) return;
-  const fits = y => y?.id === me.id && y.l.length === me.lines.length && y.s.length === s.spots.length;
-  if (!fresh && fits(s.sync)) { me.sync = s.sync; return tell(); }
+  const had = Sync.adopt(s.sync, me.lines, s.spots);                   // 악보의 줄 나눔이 바뀌었어도 코드 시간으로 줄 시간을 다시 만들어 씀
+  const lend = () => { me.sync = {...had, id: me.id, ...(s.sync.id !== me.id && {how: '길이가 다름', shift: 0, mine: false})}; me.line = me.spot = -1; me.seq = me.order = null; tell(); };
+  if (!fresh && had && (s.sync.id === me.id || !me.lines.some(l => l.words.length))) return lend();
   const dur = me.yt.getDuration?.() || 0; if (!dur) return;          // 길이는 재생을 시작해야 나올 때가 있음. 그때 다시 불림
   me.busy = true;
   try {
@@ -563,8 +564,9 @@ async function prepare(me, fresh = false){
     let net = true; const found = await Sync.findLyrics(s, me.lines, dur).catch(() => { net = false; return null; }); if (!alive()) return;
     const t = found && Sync.timeline(me.lines, s.spots, found.at, dur);
     if (t) keep({...t, how: found.off <= 3 ? '자동' : '길이가 다름', shift: 0});
+    else if (had && !fresh) lend();                                      // 다른 영상이라 맞는 가사 시간이 없으면 저장된 싱크를 빌려 씀(저장은 안 함)
     else say(net ? '이 노래의 가사 시간을 찾지 못했어요. "싱크"에서 직접 맞출 수 있어요.' : '가사 시간을 받지 못했어요. 인터넷 연결을 확인하고 "싱크"에서 다시 시도해 주세요.');
-  } catch { if (alive()) say('자동으로 싱크를 맞추지 못했어요. "싱크"에서 직접 맞출 수 있어요.'); }
+  } catch { if (!alive()) return; if (had && !fresh) lend(); else say('자동으로 싱크를 맞추지 못했어요. "싱크"에서 직접 맞출 수 있어요.'); }
   finally { me.busy = false; }
 }
 function keep(y){

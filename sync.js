@@ -32,7 +32,22 @@ function readLines(img, S){
     const lyric = [y0 - 6, y1 + 6, t.x0 * 2 - 8, t.x1 * 2 + 10], up = lines.find(l => l.spots.length && !l.lyric && y0 > l.y0 && y0 - l.y1 < 40);
     if (up) { up.lyric = lyric; up.y1 = lyric[1]; } else lines.push({y0: lyric[0], y1: lyric[1], lyric, spots: [], words: []});
   }
-  return lines.sort((p, q) => p.y0 - q.y0);
+  lines.sort((p, q) => p.y0 - q.y0);
+  if (!bands.length) lines.forEach((l, i) => { l.y1 = Math.min(H, (lines[i + 1]?.y0 ?? H) - 8); l.lyric = [l.y0, l.y1, 0, W]; });   // 그림을 못 읽었으면 줄 전체를 칠함
+  return lines;
+}
+// 저장된 싱크를 지금의 줄에 맞춤. 줄 수가 달라졌으면 줄의 첫 코드 시간으로 줄 시간을 다시 만듦
+function adopt(y, lines, spots){
+  if (!y || y.s?.length !== spots.length || !lines.length) return null;
+  if (y.l?.length === lines.length) return y;
+  const l = lines.map(r => r.spots.length ? Math.min(...r.spots.map(i => y.s[i])) : null), known = l.map((v, i) => v == null ? -1 : i).filter(i => i >= 0);
+  if (!known.length) return null;
+  for (let i = 0; i < l.length; i++) if (l[i] == null) {
+    const a = known.findLast(k => k < i), b = known.find(k => k > i);
+    l[i] = a == null ? Math.max(0, l[b] - (b - i) * 2) : b == null ? l[a] + (i - a) * 4 : l[a] + (l[b] - l[a]) * (i - a) / (b - a);
+  }
+  for (let i = 1; i < l.length; i++) l[i] = Math.max(l[i], l[i - 1]);
+  return {...y, l};
 }
 const addWords = (lines, words) => { for (const [t, x0, x1, y] of words) lines.find(l => l.lyric && y >= l.lyric[0] && y <= l.lyric[1])?.words.push([t, x0, x1]); return lines; };
 
@@ -259,5 +274,5 @@ function videoId(text){
     return id?.match(/^[\w-]{11}/)?.[0] ?? null;
   } catch { return null; }
 }
-return {timeAt, beat, plain, short, readLines, addWords, readWords, align, timeline, retime, findLyrics, findVideo, videoId};
+return {adopt, timeAt, beat, plain, short, readLines, addWords, readWords, align, timeline, retime, findLyrics, findVideo, videoId};
 })();
